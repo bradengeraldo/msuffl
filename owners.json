@@ -1,0 +1,593 @@
+{
+ "_comment": "Who owned each ESPN team ID each season. Edit here when a team changes hands; the sync script copies the previous season forward for new seasons and warns if ESPN's listed owners don't include the mapped owner.",
+ "2011": {
+  "1": {
+   "owner": "Adam Banchiu"
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Dan Miller"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Kevin Wilberding"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Hank Carpenter"
+  },
+  "10": {
+   "owner": "Jay Gersonde"
+  }
+ },
+ "2012": {
+  "1": {
+   "owner": "Adam Banchiu"
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie",
+   "coOwners": [
+    "Collin Frink"
+   ]
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Kevin Wilberding", "coOwners": ["Matthew Currier"]
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Hank Carpenter"
+  },
+  "10": {
+   "owner": "Jay Gersonde"
+  }
+ },
+ "2013": {
+  "1": {
+   "owner": "Adam Banchiu"
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Matthew Currier"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  }
+ },
+ "2014": {
+  "1": {
+   "owner": "Adam Banchiu"
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Matthew Currier"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  }
+ },
+ "2015": {
+  "1": {
+   "owner": "Adam Banchiu"
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Matthew Currier"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  },
+  "11": {
+   "owner": "Matt Steinmetz"
+  },
+  "12": {
+   "owner": "Kyle Chorazyczewski",
+   "coOwners": [
+    "James Laethem"
+   ]
+  }
+ },
+ "2016": {
+  "1": {
+   "owner": "Adam Banchiu"
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Matthew Currier"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  },
+  "11": {
+   "owner": "Kyle Chorazyczewski"
+  },
+  "12": {
+   "owner": "James Laethem"
+  }
+ },
+ "2017": {
+  "1": {
+   "owner": "Adam Banchiu", "coOwners": ["Matt Steinmetz"]
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Scott Simon"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  },
+  "11": {
+   "owner": "Kyle Chorazyczewski"
+  },
+  "12": {
+   "owner": "James Laethem"
+  }
+ },
+ "2018": {
+  "1": {
+   "owner": "Adam Banchiu", "coOwners": ["Matt Steinmetz"]
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Scott Simon"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  },
+  "11": {
+   "owner": "Kyle Chorazyczewski"
+  },
+  "12": {
+   "owner": "James Laethem"
+  }
+ },
+ "2019": {
+  "1": {
+   "owner": "Adam Banchiu", "coOwners": ["Matt Steinmetz"]
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Scott Simon"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  },
+  "11": {
+   "owner": "Kyle Chorazyczewski"
+  },
+  "12": {
+   "owner": "James Laethem"
+  }
+ },
+ "2020": {
+  "1": {
+   "owner": "Adam Banchiu", "coOwners": ["Matt Steinmetz"]
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Scott Simon"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  },
+  "11": {
+   "owner": "Kyle Chorazyczewski"
+  },
+  "12": {
+   "owner": "James Laethem"
+  }
+ },
+ "2021": {
+  "1": {
+   "owner": "Adam Banchiu", "coOwners": ["Matt Steinmetz"]
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Scott Simon"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  },
+  "11": {
+   "owner": "Kyle Chorazyczewski"
+  },
+  "12": {
+   "owner": "James Laethem"
+  }
+ },
+ "2022": {
+  "1": {
+   "owner": "Adam Banchiu", "coOwners": ["Matt Steinmetz"]
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Bob Willen"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  },
+  "11": {
+   "owner": "Kyle Chorazyczewski"
+  },
+  "12": {
+   "owner": "James Laethem"
+  }
+ },
+ "2023": {
+  "1": {
+   "owner": "Adam Banchiu", "coOwners": ["Matt Steinmetz"]
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Bob Willen"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  },
+  "11": {
+   "owner": "Kyle Chorazyczewski"
+  },
+  "12": {
+   "owner": "James Laethem"
+  }
+ },
+ "2024": {
+  "1": {
+   "owner": "Adam Banchiu", "coOwners": ["Matt Steinmetz"]
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Bob Willen"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  },
+  "11": {
+   "owner": "Kyle Chorazyczewski"
+  },
+  "12": {
+   "owner": "James Laethem"
+  }
+ },
+ "2025": {
+  "1": {
+   "owner": "Adam Banchiu", "coOwners": ["Matt Steinmetz"]
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Bob Willen"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  },
+  "11": {
+   "owner": "Kyle Chorazyczewski"
+  },
+  "12": {
+   "owner": "James Laethem"
+  }
+ },
+ "2026": {
+  "1": {
+   "owner": "Adam Banchiu", "coOwners": ["Matt Steinmetz"]
+  },
+  "2": {
+   "owner": "Jeff Butler"
+  },
+  "3": {
+   "owner": "Campbell Gillespie"
+  },
+  "4": {
+   "owner": "Casey Smith"
+  },
+  "5": {
+   "owner": "Braden Geraldo"
+  },
+  "6": {
+   "owner": "Blake Keaton"
+  },
+  "7": {
+   "owner": "Bob Willen"
+  },
+  "8": {
+   "owner": "Brad White"
+  },
+  "9": {
+   "owner": "Michael Costello"
+  },
+  "10": {
+   "owner": "Collin Frink"
+  },
+  "11": {
+   "owner": "Kyle Chorazyczewski"
+  },
+  "12": {
+   "owner": "James Laethem"
+  }
+ }
+}
