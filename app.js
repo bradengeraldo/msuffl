@@ -3,7 +3,7 @@
 // Self-reported build of THIS file. Stamped into the on-screen build marker so we
 // can tell whether app.js itself actually updated on the server — the index.html
 // stamp only proves index.html updated, not this script.
-const APP_BUILD = '2026-12-09e';
+const APP_BUILD = '2026-12-09g';
 (function stampAppBuild(){
   function paint(){
     const el = document.getElementById('app-build');
@@ -2809,7 +2809,8 @@ if (typeof buildRosters === 'function') { try { buildRosters(); } catch(e) {} }
       if (err.noOp) {
         // leave msg as-is: "No changes to save — edit something first"
       } else if (msg.includes('401') || msg.includes('Bad credentials')) {
-        msg = 'GitHub token invalid — log out and log back in with a fresh token';
+        if (window.commMode && window.commMode.forgetToken) window.commMode.forgetToken();
+        msg = 'GitHub token invalid or expired — it has been cleared. Log out (🔓), log back in, and paste a fresh token.';
       } else if (msg.includes('403') || msg.includes('not accessible')) {
         msg = 'GitHub token lacks write access — fine-grained token needs the msuffl repo selected with Contents: Read & write';
       } else if (msg.includes('404')) {
@@ -5624,7 +5625,12 @@ if (typeof buildRosters === 'function') { try { buildRosters(); } catch(e) {} }
   }
 
   const isUnlocked = () => sessionStorage.getItem('comm_unlocked') === '1';
-  const getToken   = () => sessionStorage.getItem('comm_token') || '';
+  // GitHub token is remembered on this device after it is entered once, so later logins
+  // only need the password. Forgotten automatically if GitHub rejects it (see saveData).
+  const TOKEN_KEY  = 'msuffl_comm_github_token';
+  const getToken   = () => { try { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem('comm_token') || ''; } catch (e) { return sessionStorage.getItem('comm_token') || ''; } };
+  const saveToken  = t => { try { localStorage.setItem(TOKEN_KEY, t); } catch (e) { sessionStorage.setItem('comm_token', t); } };
+  const forgetToken = () => { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} sessionStorage.removeItem('comm_token'); };
 
   function openModal(id)  { document.getElementById(id).classList.add('open'); }
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
@@ -5690,7 +5696,8 @@ if (typeof buildRosters === 'function') { try { buildRosters(); } catch(e) {} }
       document.getElementById('comm-password-input').value = '';
       closeModal('comm-login-overlay');
       sessionStorage.setItem('comm_unlocked', '1');
-      // Ask for GitHub token
+      // Already have a remembered GitHub token on this device: done.
+      if (getToken()) { showToolbar(); return; }
       openModal('comm-token-overlay');
       setTimeout(() => document.getElementById('comm-token-input').focus(), 60);
     } else {
@@ -5708,7 +5715,7 @@ if (typeof buildRosters === 'function') { try { buildRosters(); } catch(e) {} }
   document.getElementById('comm-token-btn').addEventListener('click', () => {
     const token = document.getElementById('comm-token-input').value.trim();
     if (!token) return;
-    sessionStorage.setItem('comm_token', token);
+    saveToken(token);
     document.getElementById('comm-token-input').value = '';
     closeModal('comm-token-overlay');
     showToolbar();
@@ -5734,7 +5741,7 @@ if (typeof buildRosters === 'function') { try { buildRosters(); } catch(e) {} }
   // Expose API for Phase 3+ editors
   // Apply Phase 5 save overlay patch now that commSave is defined
   if (window._applySaveOverlayPatch) window._applySaveOverlayPatch();
-  window.commMode = { isUnlocked, getToken, showToolbar, hideToolbar };
+  window.commMode = { isUnlocked, getToken, forgetToken, showToolbar, hideToolbar };
   } // end commInit
 
   if (document.readyState === 'loading') {

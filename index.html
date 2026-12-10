@@ -259,7 +259,7 @@
 </main>
 
 <!-- Build stamp — confirm which code a browser is actually running. Bump on each deploy. -->
-<div id="build-stamp" style="position:fixed;bottom:4px;right:6px;font:10px/1.2 monospace;color:#3a3a3a;z-index:9999;pointer-events:none;">html 2026-12-09e · app <span id="app-build">NOT-LOADED</span></div>
+<div id="build-stamp" style="position:fixed;bottom:4px;right:6px;font:10px/1.2 monospace;color:#3a3a3a;z-index:9999;pointer-events:none;">html 2026-12-09g · app <span id="app-build">NOT-LOADED</span></div>
 
 <script>
   // leagueData.js is rewritten by the commissioner save engine at unpredictable
@@ -278,7 +278,7 @@
 <script defer src="historyData.js?v=d8f76ef804"></script>
 <script defer src="funStats.js?v=2026-12-09c"></script>
 <script defer src="rosterSync.js?v=2026-12-09f"></script>
-<script defer src="app.js?v=2026-12-09e"></script>
+<script defer src="app.js?v=2026-12-09g"></script>
 
 <!-- ===== COMMISSIONER MODE ===== -->
 
@@ -298,7 +298,7 @@
 <div class="comm-modal-overlay" id="comm-token-overlay">
   <div class="comm-modal">
     <h3>GitHub Token</h3>
-    <p>Enter your GitHub Personal Access Token to enable saving changes to the site. Stored for this session only — clears when you close the tab.</p>
+    <p>Enter your GitHub Personal Access Token to enable saving changes to the site. You only need to do this once per device: it's remembered here, so future logins just need the password.</p>
     <p style="font-size:.8rem;opacity:.8">Use a <strong>fine-grained</strong> token scoped to only the <code>msuffl</code> repo with <strong>Contents: Read &amp; write</strong> permission and an expiry date (github.com → Settings → Developer settings → Fine-grained tokens).</p>
     <input class="comm-input" type="password" id="comm-token-input" placeholder="github_pat_… or ghp_…" autocomplete="off" />
     <button class="comm-btn" id="comm-token-btn">Continue</button>
