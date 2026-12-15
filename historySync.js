@@ -391,10 +391,43 @@
       </tbody></table></div>` : ''}`;
   }
 
+  // The window carries its own styling, so it always opens as a pop-up above everything,
+  // even if a stale styles.css is cached or deployed.
+  function ensureStyles() {
+    if (document.getElementById('espn-sync-styles')) return;
+    const st = document.createElement('style'); st.id = 'espn-sync-styles';
+    st.textContent = `.rs-overlay{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.7);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow-y:auto}
+.rs-modal{width:min(1000px,100%);background:var(--surface,#111614);border:1px solid var(--border-bright,rgba(0,201,107,.4));border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.5);color:var(--text,#e8efe9)}
+.rs-body{padding:20px 22px}
+.rs-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.rs-head h2,.rs-body>h2{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:2rem;letter-spacing:.04em;margin:0}
+.rs-close{background:none;border:1px solid var(--border,rgba(0,201,107,.15));color:var(--muted,#7a8c7d);border-radius:8px;width:36px;height:36px;cursor:pointer;flex:none}
+.rs-muted{color:var(--muted,#7a8c7d);font-size:.85rem}
+.rs-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:14px 0}
+.rs-stats div{background:var(--surface2,#181e1b);border:1px solid var(--border,rgba(0,201,107,.15));border-radius:10px;padding:8px 12px}
+.rs-stats b{display:block;font-family:'DM Mono',monospace;font-size:1.3rem;color:var(--green,#00C96B)}
+.rs-stats span{color:var(--muted,#7a8c7d);font-size:.75rem}
+.rs-issues{border:1px solid var(--yellow,#ffd84d);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.rs-body details{border-top:1px solid var(--border,rgba(0,201,107,.15));padding:8px 0;font-size:.9rem}
+.rs-body summary{cursor:pointer;font-weight:600}
+.rs-body ul{margin:6px 0 0;padding-left:20px}
+.rs-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px}
+.rs-tab{background:var(--surface2,#181e1b);border:1px solid var(--border,rgba(0,201,107,.15));color:var(--muted,#7a8c7d);border-radius:7px;padding:6px 10px;font:600 .8rem 'DM Sans',sans-serif;cursor:pointer}
+.rs-tab.on{color:var(--green,#00C96B);border-color:var(--green,#00C96B);background:var(--green-glow,rgba(0,201,107,.18))}
+.rs-teamhead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px}
+.rs-teamhead span{color:var(--muted,#7a8c7d);font-size:.85rem}
+.rs-table .rs-how{color:var(--muted,#7a8c7d);font-size:.8rem}
+.rs-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;position:sticky;bottom:0;background:var(--surface,#111614);padding:12px 0 4px;z-index:1}
+.comm-toolbar,.comm-toolbar.visible{display:none!important}
+@media (max-width:640px){.rs-hide-s{display:none}.rs-body{padding:16px 14px}}`;
+    document.head.appendChild(st);
+  }
+
   // Combined commissioner window: rosters + ESPN-derived league history, one Save.
   // Touches only LEAGUE_DATA.rosters (+ its sync stamp), historyData.js and the ESPN cache files in Data/.
   async function open() {
     if (document.querySelector('.rs-overlay')) return;
+    ensureStyles();
     const ov = document.createElement('div'); ov.className = 'rs-overlay';
     ov.innerHTML = `<div class="rs-modal" role="dialog" aria-label="Sync from ESPN"><div class="rs-body"><h2>Sync from ESPN</h2><p class="rs-muted" id="es-log">Loading rosters, transactions and results from ESPN…</p></div></div>`;
     document.body.appendChild(ov);
