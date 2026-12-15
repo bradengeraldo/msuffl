@@ -148,27 +148,14 @@
     return {s26, s27, tbd};
   }
 
-  async function open() {
-    const ov = document.createElement('div');
-    ov.className = 'rs-overlay';
-    ov.innerHTML = `<div class="rs-modal" role="dialog" aria-label="Sync rosters from ESPN"><div class="rs-body"><p class="rs-muted">Loading rosters and transactions from ESPN…</p></div></div>`;
-    document.body.appendChild(ov);
-    const body = ov.querySelector('.rs-body');
-    const close = () => ov.remove();
-    ov.addEventListener('click', e => { if (e.target === ov) close(); });
-
-    let P;
-    try { P = await compute(); } catch (err) {
-      body.innerHTML = `<h2>Couldn't load from ESPN</h2><p class="rs-muted">${esc(err.message)}</p><div class="rs-actions"><button class="comm-btn-cancel" id="rs-x">Close</button></div>`;
-      body.querySelector('#rs-x').onclick = close; return;
-    }
+  // Preview of a computed sync: returns {html, wire(container)} so it can sit on its own
+  // or inside the combined "Sync from ESPN" window.
+  function preview(P) {
     const all = Object.values(P.rosters).flat();
     const teams = Object.keys(P.rosters).sort((a, b) => a.localeCompare(b));
     const li = (arr, fn) => arr.length ? `<ul>${arr.map(fn).join('')}</ul>` : '<p class="rs-muted">None.</p>';
-    body.innerHTML = `
-      <div class="rs-head"><div><h2>Sync rosters from ESPN</h2>
-        <p class="rs-muted">${P.year} season, through ESPN scoring period ${P.throughPeriod}. Nothing is saved until you click Save.</p></div>
-        <button class="rs-close" id="rs-x" aria-label="Close">✕</button></div>
+    const html = `
+      <p class="rs-muted">${P.year} rosters, through ESPN scoring period ${P.throughPeriod}.</p>
       <div class="rs-stats">
         <div><b>${all.length}</b><span>players</span></div>
         <div><b>${all.filter(p => p.acquired.startsWith('Picked up')).length}</b><span>pickups</span></div>
@@ -181,35 +168,31 @@
       <details><summary>Rookie deals voided by a drop (${P.notes.voided.length})</summary>${li(P.notes.voided, r => `<li><b>${esc(r.player)}</b> (was ${esc(r.deal)}), ${esc(r.team)}</li>`)}</details>
       <details><summary>TBD in ${+P.year + 1} (${P.notes.tbd.length})</summary>${li(P.notes.tbd, r => `<li><b>${esc(r.player)}</b>, ${esc(r.team)} ($${r.v26})</li>`)}</details>
       <details><summary>Leaving rosters (${P.leaving.length})</summary>${li(P.leaving, r => `<li><b>${esc(r.player)}</b>, ${esc(r.team)} ($${esc(r.v26)})</li>`)}</details>
-      <div class="rs-tabs" id="rs-tabs">${teams.map((t, i) => `<button class="rs-tab${i ? '' : ' on'}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-      <div id="rs-team"></div>
-      <div class="rs-actions">
-        <button class="comm-btn-save" id="rs-save">💾 Save rosters</button>
-        <button class="comm-btn-cancel" id="rs-cancel">Cancel</button>
-        <span class="rs-muted" id="rs-status"></span>
-      </div>`;
-    const showTeam = t => {
-      body.querySelectorAll('.rs-tab').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-      const ps = P.rosters[t].slice().sort((a, b) => b.val2026 - a.val2026 || a.player.localeCompare(b.player));
-      const {s26, s27, tbd} = sumRow(ps);
-      body.querySelector('#rs-team').innerHTML = `
-        <div class="rs-teamhead"><b>${esc(t)}</b><span>${ps.length} players · 2026 $${s26} · 2027 $${s27}${tbd ? ` (+${tbd} TBD)` : ''}</span></div>
-        <div class="table-scroll"><table class="roster-table rs-table"><thead><tr>
-          <th>Pos</th><th>Player</th><th>2025</th><th>2026</th><th>2027</th><th class="rs-hide-s">How acquired</th></tr></thead>
-          <tbody>${ps.map(p => `<tr><td>${esc(p.pos)}</td><td class="player-name">${esc(p.player)}${p.rookieDeal !== 'N' ? ' <span class="rookie-tag">' + esc(p.rookieDeal) + '</span>' : ''}</td>
-            <td class="val-mono">${p.val2025 === 'N/A' ? 'N/A' : '$' + esc(p.val2025)}</td><td class="val-mono highlight">$${esc(p.val2026)}</td>
-            <td class="val-mono">${p.val2027 === 'TBD' ? 'TBD' : '$' + esc(p.val2027)}</td><td class="rs-how rs-hide-s">${esc(p.acquired)}</td></tr>`).join('')}</tbody></table></div>`;
+      <div class="rs-tabs rs-team-tabs">${teams.map((t, i) => `<button class="rs-tab${i ? '' : ' on'}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <div class="rs-team"></div>`;
+    const wire = el => {
+      const showTeam = t => {
+        el.querySelectorAll('.rs-team-tabs .rs-tab').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+        const ps = P.rosters[t].slice().sort((a, b) => b.val2026 - a.val2026 || a.player.localeCompare(b.player));
+        const {s26, s27, tbd} = sumRow(ps);
+        el.querySelector('.rs-team').innerHTML = `
+          <div class="rs-teamhead"><b>${esc(t)}</b><span>${ps.length} players · 2026 $${s26} · 2027 $${s27}${tbd ? ` (+${tbd} TBD)` : ''}</span></div>
+          <div class="table-scroll"><table class="roster-table rs-table"><thead><tr>
+            <th>Pos</th><th>Player</th><th>2025</th><th>2026</th><th>2027</th><th class="rs-hide-s">How acquired</th></tr></thead>
+            <tbody>${ps.map(p => `<tr><td>${esc(p.pos)}</td><td class="player-name">${esc(p.player)}${p.rookieDeal !== 'N' ? ' <span class="rookie-tag">' + esc(p.rookieDeal) + '</span>' : ''}</td>
+              <td class="val-mono">${p.val2025 === 'N/A' ? 'N/A' : '$' + esc(p.val2025)}</td><td class="val-mono highlight">$${esc(p.val2026)}</td>
+              <td class="val-mono">${p.val2027 === 'TBD' ? 'TBD' : '$' + esc(p.val2027)}</td><td class="rs-how rs-hide-s">${esc(p.acquired)}</td></tr>`).join('')}</tbody></table></div>`;
+      };
+      el.querySelector('.rs-team-tabs').addEventListener('click', e => { const b = e.target.closest('.rs-tab'); if (b) showTeam(b.dataset.t); });
+      showTeam(teams[0]);
     };
-    body.querySelector('#rs-tabs').addEventListener('click', e => { const b = e.target.closest('.rs-tab'); if (b) showTeam(b.dataset.t); });
-    showTeam(teams[0]);
-    body.querySelector('#rs-x').onclick = close;
-    body.querySelector('#rs-cancel').onclick = close;
-    body.querySelector('#rs-save').onclick = async () => {
-      const btn = body.querySelector('#rs-save'); const status = body.querySelector('#rs-status');
-      btn.disabled = true; btn.textContent = 'Saving…';
-      const ok = await save(P, msg => { status.textContent = msg; });
-      if (ok) { close(); } else { btn.disabled = false; btn.textContent = '💾 Save rosters'; }
-    };
+    return {html, wire};
+  }
+
+  // The commissioner button opens the combined "Sync from ESPN" window (historySync.js).
+  async function open() {
+    if (window.EspnSync && window.EspnSync.open) return window.EspnSync.open();
+    alert('The ESPN sync is still loading. Try again in a moment.');
   }
 
   async function save(P, report) {
@@ -236,7 +219,8 @@
       return false;
     }
     toast(live ? '✓ Rosters synced from ESPN' : '✓ Saved to GitHub (live update failed; visible after the site rebuilds)');
-    if (typeof window.refreshLiveDraftBase === 'function') window.refreshLiveDraftBase();
+    // Deliberately NOT calling window.refreshLiveDraftBase(): it rebuilds budgets from the rosters
+    // (a draft-day tool). This sync must leave keepers and budgets exactly as they are.
     if (typeof buildRosters === 'function') buildRosters();
     if (typeof buildHome === 'function') { try { buildHome(); } catch (e) { /* non-fatal */ } }
     return true;
@@ -251,11 +235,11 @@
     const bar = document.createElement('div');
     bar.className = 'comm-page-editbar rs-editbar';
     bar.innerHTML = `<span class="comm-page-editlabel">⚡ Rosters</span>
-      <button class="comm-btn-save" id="rs-open">⟳ Sync rosters from ESPN</button>
-      <span class="rs-muted">Last synced: ${esc(last)}</span>`;
+      <button class="comm-btn-save" id="rs-open">⟳ Sync from ESPN</button>
+      <span class="rs-muted">Rosters + league history stats · last roster sync: ${esc(last)}</span>`;
     const list = document.getElementById('rosters-list-view');
     (list || page).insertBefore(bar, (list || page).firstChild);
     bar.querySelector('#rs-open').addEventListener('click', open);
   };
-  window.RosterSync = {compute, open, save, _rules: {bump, norm}};
+  window.RosterSync = {compute, open, save, preview, _rules: {bump, norm}};
 })();

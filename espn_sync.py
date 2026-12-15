@@ -452,6 +452,8 @@ def bump_cache_buster():
         return
     with open(index) as f:
         html = f.read()
+    if 'historyData.js?t=' in html:   # index.html loads it fresh on every visit: nothing to bump
+        return
     new, n = re.subn(r'historyData\.js\?v=[^"\']*', f'historyData.js?v={ver}', html)
     if n == 0:
         print('  WARNING: historyData.js script tag not found in index.html; cache-buster not updated')

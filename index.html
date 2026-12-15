@@ -259,7 +259,7 @@
 </main>
 
 <!-- Build stamp — confirm which code a browser is actually running. Bump on each deploy. -->
-<div id="build-stamp" style="position:fixed;bottom:4px;right:6px;font:10px/1.2 monospace;color:#3a3a3a;z-index:9999;pointer-events:none;">html 2026-12-09g · app <span id="app-build">NOT-LOADED</span></div>
+<div id="build-stamp" style="position:fixed;bottom:4px;right:6px;font:10px/1.2 monospace;color:#3a3a3a;z-index:9999;pointer-events:none;">html 2026-12-14a · app <span id="app-build">NOT-LOADED</span></div>
 
 <script>
   // leagueData.js is rewritten by the commissioner save engine at unpredictable
@@ -274,11 +274,14 @@
   // and still never appear for anyone whose browser had a cached leagueData.js.
   // Date.now() forces a genuinely fresh fetch on every page load instead.
   document.write('<script src="leagueData.js?t=' + Date.now() + '"></' + 'script>');
+  // historyData.js is rewritten by the commissioner "Sync from ESPN" button (a GitHub commit),
+  // so it loads fresh on every visit for the same reason as leagueData.js.
+  document.write('<script src="historyData.js?t=' + Date.now() + '"></' + 'script>');
 </script>
-<script defer src="historyData.js?v=d8f76ef804"></script>
 <script defer src="funStats.js?v=2026-12-09c"></script>
-<script defer src="rosterSync.js?v=2026-12-09f"></script>
-<script defer src="app.js?v=2026-12-09g"></script>
+<script defer src="rosterSync.js?v=2026-12-14b"></script>
+<script defer src="historySync.js?v=2026-12-14b"></script>
+<script defer src="app.js?v=2026-12-14a"></script>
 
 <!-- ===== COMMISSIONER MODE ===== -->
 
