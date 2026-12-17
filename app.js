@@ -3,7 +3,7 @@
 // Self-reported build of THIS file. Stamped into the on-screen build marker so we
 // can tell whether app.js itself actually updated on the server — the index.html
 // stamp only proves index.html updated, not this script.
-const APP_BUILD = '2026-12-09g';
+const APP_BUILD = '2026-12-17c';
 (function stampAppBuild(){
   function paint(){
     const el = document.getElementById('app-build');
@@ -181,11 +181,17 @@ function buildHome() {
 let _rosterTeam = null;
 let _rosterEntries = [];
 
-// SP_DATA/TP are static, so a name resolves to the same profile every time.
+// SP_DATA/TP change only when market values refresh (which clears this cache), so a name resolves to the same profile every time.
 // The Rosters page now analyses all 12 teams on every re-render (including on
 // every auction pick), and the lookup below is a linear scan of ~700 SP_DATA
 // keys per player — memoising keeps that off the draft-night hot path.
 const _rosterPlayerCache = new Map();
+
+// Case, punctuation and Jr./II/III suffixes ignored, so "Patrick Mahomes" on a roster
+// matches "Patrick Mahomes II" in the valuation data.
+function normPlayerName(s) {
+  return String(s || '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g, '').replace(/[^a-z0-9]/g, '');
+}
 
 function _getRosterPlayer(entry) {
   const msu = window._MSU;
@@ -194,16 +200,18 @@ function _getRosterPlayer(entry) {
   const rawName = (entry.player || '').trim();
   const _ck = rawName + '|' + (entry.pos || '');
   if (_rosterPlayerCache.has(_ck)) return _rosterPlayerCache.get(_ck);
-  const nameLower = rawName.toLowerCase();
+  const nameKey = normPlayerName(rawName);
   let sp = null, spKey = rawName;
   for (const k of Object.keys(SP_DATA)) {
-    if (k.toLowerCase() === nameLower) { sp = SP_DATA[k]; spKey = k; break; }
+    if (normPlayerName(k) === nameKey) { sp = SP_DATA[k]; spKey = k; break; }
   }
-  const tp = TP.find(p => p.name.toLowerCase() === nameLower);
+  const tp = TP.find(p => normPlayerName(p.name) === nameKey);
   const rawPos = (entry.pos || 'WR').replace('D/ST', 'DST');
   const pos = ['QB','RB','WR','TE','K','DST'].includes(rawPos) ? rawPos : 'WR';
-  const adp = tp ? tp.adp : 150;
-  const val = tp ? tp.val : (sp ? Math.max(10, Math.round(sp.f * 0.7)) : 15);
+  // Not in the live feed at all = deep bench, not a mid-round player.
+  const unranked = msu.isLive() && !tp && !sp && ['QB','RB','WR','TE'].includes(pos);
+  const adp = tp ? tp.adp : unranked ? 250 : 150;
+  const val = tp ? tp.val : unranked ? 3 : (sp ? Math.max(10, Math.round(sp.f * 0.7)) : 15);
   const age = tp ? tp.age : 26;
   const out = { name: spKey, pos, age, val, adp };
   _rosterPlayerCache.set(_ck, out);
@@ -256,12 +264,26 @@ function _isPickEntry(e) { return !!(e && (e.isPickSlot || rdIsPickRow(e.player)
 function _analyzeRoster(entries) {
   const msu = window._MSU;
   if (!msu || !entries || !entries.length) return null;
-  const { calcVal, calcWinNow, calcRebuild, calcSurplus } = msu;
+  const { calcWinNow, calcRebuild } = msu;
+  const basis = rosterBasis(entries);
+  // Surplus and value against what this roster actually pays (see rosterBasis),
+  // not the pre-season keeper costs baked into SP_DATA.
+  const costOf = new Map();   // player profile -> { cost, fair, surplus } | null when TBD
+  const withCost = e => {
+    const base = _getRosterPlayer(e);
+    if (!base) return null;
+    const p = { ...base };
+    const cost = rosterCost(e, basis);
+    const fair = msu.fairValue(base);
+    costOf.set(p, cost === null ? null : { cost, fair, surplus: Math.round(fair - cost) });
+    return p;
+  };
+  const calcVal = p => msu.calcVal(p, (costOf.get(p) || { surplus: 0 }).surplus);
   // Picks are scored from their own profile and never enter `players`, so they
   // can't distort the position-grade buckets or the starter/bench sort.
   const picks   = entries.filter(_isPickEntry).map(_pickProfile);
   const players = entries.filter(e => !_isPickEntry(e))
-    .map(_getRosterPlayer).filter(Boolean).filter(p => p.adp < 999);
+    .map(withCost).filter(Boolean).filter(p => p.adp < 999);
   if (!players.length && !picks.length) return null;
   const sorted = [...players].sort((a, b) => calcVal(b) - calcVal(a));
   const starters = sorted.slice(0, 8);
@@ -277,16 +299,13 @@ function _analyzeRoster(entries) {
   const rbDen = players.reduce((s,p) => s + (p.age <= 24 ? 1.5 : 1), 0)
               + picks.length * 1.5 || 1;
   const rebuild = Math.round(rbNum / rbDen);
-  const keptEntries = entries.filter(e => !_isPickEntry(e)
-    && e.val2026 && e.val2026 !== 'TBD' && !isNaN(parseInt(e.val2026)));
   let surplusTotal = 0;
   const contractDetails = [];
-  keptEntries.forEach(e => {
-    const p = _getRosterPlayer(e);
-    if (!p) return;
-    const { cost, fair, surplus } = calcSurplus(p);
+  costOf.forEach((c, p) => {
+    if (!c) return;   // TBD next-year value: no contract to grade yet
+    const { cost, fair, surplus } = c;
     surplusTotal += surplus;
-    contractDetails.push({ name: e.player, cost, fair, surplus: Math.round(surplus) });
+    contractDetails.push({ name: p.name, cost, fair, surplus: Math.round(surplus) });
   });
   picks.forEach(p => {
     surplusTotal += p.surplus;
@@ -306,7 +325,7 @@ function _analyzeRoster(entries) {
     posGrades[pos] = { score, grade: score >= 78 ? 'A' : score >= 62 ? 'B' : score >= 46 ? 'C' : score >= 30 ? 'D' : 'F' };
   });
   contractDetails.sort((a, b) => b.surplus - a.surplus);
-  return { winNow, rebuild, surplusTotal, posGrades, contractDetails };
+  return { winNow, rebuild, surplusTotal, posGrades, contractDetails, basis };
 }
 
 function _rosterVerdict(a) {
@@ -344,7 +363,7 @@ function _renderRosterAnalysis(analysis) {
   const slvl = s => s >= 15 ? 'high' : s >= -10 ? 'mid' : 'low';
   const wnTag = winNow >= 75 ? 'Contender' : winNow >= 60 ? 'Fringe' : winNow >= 45 ? 'Developing' : 'Rebuilding';
   const rbTag = rebuild >= 70 ? 'Dynasty Asset' : rebuild >= 55 ? 'Promising' : rebuild >= 40 ? 'Mixed' : 'Aging Core';
-  const surpSign = surplusTotal >= 0 ? '+' : '';
+  const surpSign = surplusTotal >= 0 ? '+' : '-';
   const surpTag  = surplusTotal >= 20 ? 'Great Value' : surplusTotal >= 5 ? 'Fair' : surplusTotal >= -10 ? 'Slight Overpay' : 'Expensive';
   const surpBarPct = Math.min(100, Math.max(0, 50 + surplusTotal * 0.9));
   const posHtml = ['QB','RB','WR','TE'].map(pos => {
@@ -368,14 +387,15 @@ function _renderRosterAnalysis(analysis) {
         '<div class="ra-score-tag">' + rbTag + '</div>' +
       '</div>' +
       '<div class="ra-score ' + slvl(surplusTotal) + '">' +
-        '<div class="ra-score-label">Contract Surplus</div>' +
-        '<div class="ra-score-num">' + surpSign + '$' + surplusTotal + '</div>' +
+        '<div class="ra-score-label">' + (analysis.basis === '2027' ? '2027 ' : '') + 'Contract Surplus</div>' +
+        '<div class="ra-score-num">' + surpSign + '$' + Math.abs(surplusTotal) + '</div>' +
         '<div class="ra-score-bar"><div class="ra-score-fill" style="width:' + surpBarPct + '%"></div></div>' +
         '<div class="ra-score-tag">' + surpTag + '</div>' +
       '</div>' +
     '</div>' +
     '<div class="ra-pos-row">' + posHtml + '</div>' +
     '<div class="ra-verdict">' + _rosterVerdict(analysis) + '</div>' +
+    '<div class="market-src" style="color:var(--muted);font-size:0.72rem;margin-top:0.6rem">' + (window.MSU_MARKET ? window.MSU_MARKET.label() : '') + '</div>' +
   '</div>';
 }
 
@@ -512,13 +532,54 @@ window.rdPickLabel       = rdPickLabel;
 window.getRookiePickSlots = getRookiePickSlots;
 window.rosterWithPicks   = rosterWithPicks;
 
+/* ── Which season's values drive the Rosters page ──────────────────────────
+   Once rosters carry 2027 values (written by the ESPN sync), every roster
+   calculation runs on what a player costs to KEEP NEXT YEAR: Kept $, Remaining,
+   FAAB, scenario toggles, contract surplus and position grades. A team whose rows
+   have no 2027 values (fresh keeper/auction rows on draft weekend) falls back to
+   2026 values and its stored budget, so the live draft is unaffected.
+   LEAGUE_DATA.budgets itself is never modified here; it stays the 2026 record. */
+function rosterBasis(entries) {
+  const rows = (entries || []).filter(p => p && !_isPickEntry(p));
+  const has  = rows.filter(p => String(p.val2027 == null ? '' : p.val2027).trim() !== '').length;
+  return rows.length && has * 2 >= rows.length ? '2027' : '2026';
+}
+
+// Cost of one roster row for the given season. null = not set yet (TBD / restricted FA).
+function rosterCost(p, basis) {
+  if (_isPickEntry(p)) return 1;
+  const v26 = parseInt(p.val2026);
+  if (basis !== '2027') return isNaN(v26) ? null : v26;
+  const raw = String(p.val2027 == null ? '' : p.val2027).trim();
+  if (raw === '') return isNaN(v26) ? null : v26 + Math.max(4, Math.floor(v26 * 0.2 + 0.5));
+  const v27 = parseInt(raw);
+  return isNaN(v27) ? null : v27;
+}
+
+// Budget figures shown on the Rosters page, in the same shape as LEAGUE_DATA.budgets.
+function rosterBudget(team, entries) {
+  const stored = LEAGUE_DATA.budgets && LEAGUE_DATA.budgets[team];
+  const basis  = rosterBasis(entries);
+  if (!stored || basis !== '2027') return stored ? { ...stored, basis, tbd: 0 } : stored;
+  const costs     = entries.map(p => rosterCost(p, basis));
+  const kept      = costs.reduce((s, c) => s + (c || 0), 0);
+  const budget    = parseInt(stored.budget) || 200;
+  const remaining = budget - kept;
+  return {
+    ...stored, basis, tbd: costs.filter(c => c === null).length,
+    budget: String(budget), totalKept: String(kept), remaining: String(remaining),
+    playerCount: String(entries.length),
+    inSeasonFaab: String(remaining + 25)   // In-Season FAAB is always Remaining + $25
+  };
+}
+
 function buildRosters() {
   const grid = document.getElementById('rosters-teams-grid');
   const teams = Object.keys(LEAGUE_DATA.rosters).sort();
   grid.innerHTML = teams.map(team => {
     const mgr = TEAM_TO_MGR[team] || team;
-    const budget = LEAGUE_DATA.budgets[team];
     const roster = rosterWithPicks(team);
+    const budget = rosterBudget(team, roster);
     const nPicks = getRookiePickSlots(team).length;
     const rem = budget ? parseInt(budget.remaining) : 0;
     return `<div class="team-card" data-team="${escHtml(team)}">
@@ -532,7 +593,7 @@ function buildRosters() {
         ${budget ? `
         <div class="team-mini-stat">
           <span class="val ${rem >= 0 ? 'positive' : 'negative'}">${rem >= 0 ? '+' : ''}${rem}</span>
-          <span class="lbl">FAAB Left</span>
+          <span class="lbl">${budget.basis === '2027' ? '2027 $ Left' : 'FAAB Left'}</span>
         </div>` : ''}
       </div>
       ${_renderTeamCardAnalysis(_analyzeRoster(roster))}
@@ -559,7 +620,9 @@ function showTeamDetail(team) {
   _rosterTeam = team;
   _rosterEntries = roster;
   const mgr = TEAM_TO_MGR[team] || team;
-  const budget = LEAGUE_DATA.budgets[team];
+  const budget = rosterBudget(team, roster);
+  const basis  = rosterBasis(roster);
+  const is27   = basis === '2027';
 
   // Sort by position order — unused picks sort last, in draft order.
   const posOrder = ['QB','RB','WR','TE','K','D/ST','DST'];
@@ -579,7 +642,7 @@ function showTeamDetail(team) {
       </div>
       <div class="budget-card">
         <span class="bval scenario-kept">${budget.totalKept}</span>
-        <span class="blbl">Kept $</span>
+        <span class="blbl">${is27 ? '2027 ' : ''}Kept $</span>
       </div>
       <div class="budget-card">
         <span class="bval scenario-remaining ${parseInt(budget.remaining) < 0 ? 'neg' : ''}">${parseInt(budget.remaining) >= 0 ? '+' : ''}${budget.remaining}</span>
@@ -593,20 +656,20 @@ function showTeamDetail(team) {
         <span class="bval scenario-faab ${parseInt(budget.inSeasonFaab) < 0 ? 'neg' : ''}">${parseInt(budget.inSeasonFaab) >= 0 ? '+' : ''}${budget.inSeasonFaab}</span>
         <span class="blbl">In-Season FAAB</span>
       </div>
-    </div>` : '';
+    </div>${budget.tbd ? `<div class="mgr-label">${budget.tbd} player${budget.tbd === 1 ? '' : 's'} with a TBD 2027 value counted as $0</div>` : ''}` : '';
 
   const rows = sorted.map(p => {
     if (p.isPickSlot) {
       // Toggleable like any other row: a pick occupies a roster spot and $1 of
       // budget, so dropping it in scenario mode frees both. budget.totalKept and
       // budget.playerCount already include picks, so the baseline lines up.
-      return `<tr class="player-toggle-row rd-pick-slot-row" data-val25="0" data-val26="1" data-player-name="${escHtml(p.player)}">
+      return `<tr class="player-toggle-row rd-pick-slot-row" data-cost="1" data-player-name="${escHtml(p.player)}">
         <td class="toggle-cell"><span class="toggle-dot"></span></td>
         <td><span class="pos-badge PICK">PICK</span></td>
         <td class="player-name">${escHtml(p.player)}<span class="rd-pick-tag">rookie pick</span></td>
         <td class="val-mono">—</td>
-        <td class="val-mono highlight">1</td>
-        <td class="val-mono">—</td>
+        <td class="val-mono${is27 ? '' : ' highlight'}">${is27 ? '—' : '1'}</td>
+        <td class="val-mono${is27 ? ' highlight' : ''}">${is27 ? '1' : '—'}</td>
         <td class="acq-cell"></td>
       </tr>`;
     }
@@ -617,15 +680,13 @@ function showTeamDetail(team) {
     const v26 = p.val2026 || '—';
     const v25 = p.val2025 || '—';
     const v27 = p.val2027 || '—';
-    const val25Num = parseInt(p.val2025) || 0;
-    const val26Num = parseInt(p.val2026) || 0;
-    return `<tr class="player-toggle-row" data-val25="${val25Num}" data-val26="${val26Num}" data-player-name="${escHtml(p.player)}">
+    return `<tr class="player-toggle-row" data-cost="${rosterCost(p, basis) || 0}" data-player-name="${escHtml(p.player)}">
       <td class="toggle-cell"><span class="toggle-dot"></span></td>
       <td><span class="pos-badge ${pClass}">${posStr}</span></td>
       <td class="player-name">${escHtml(p.player)}${rookieTag}</td>
       <td class="val-mono">${escHtml(v25)}</td>
-      <td class="val-mono highlight">${escHtml(v26)}</td>
-      <td class="val-mono${v27 === 'TBD' ? ' val-tbd' : ''}">${escHtml(v27)}</td>
+      <td class="val-mono${is27 ? '' : ' highlight'}">${escHtml(v26)}</td>
+      <td class="val-mono${v27 === 'TBD' ? ' val-tbd' : is27 ? ' highlight' : ''}">${escHtml(v27)}</td>
       <td class="acq-cell">${escHtml(p.acquired || '')}</td>
     </tr>`;
   }).join('');
@@ -689,12 +750,12 @@ function recalcScenario(budget) {
   const toggleRows = detail.querySelectorAll('.player-toggle-row');
   // Track EXCLUDED sum as a delta off the original budget values.
   // This keeps the baseline anchored to budget.totalKept (which may differ
-  // from the raw sum of val2025 due to TBD/0 players) so math stays accurate.
+  // from the raw sum of player values due to TBD/0 players) so math stays accurate.
   let activeCount = 0, excludedSum = 0, anyExcluded = false;
   toggleRows.forEach(row => {
     if (row.classList.contains('excluded')) {
       anyExcluded = true;
-      excludedSum += parseInt(row.dataset.val26) || 0;
+      excludedSum += parseInt(row.dataset.cost) || 0;
     } else {
       activeCount++;
     }
@@ -2180,24 +2241,67 @@ const TP=[
   {name:"Justice Hill",pos:'RB',team:'BAL',age:25,val:30,adp:298}
 ];;
 
+// ---- Live market values (marketValues.js) ----
+// The numbers above are the August 2026 preseason set. On load, marketValues.js replaces
+// every QB/RB/WR/TE with current values; kickers and defenses keep theirs. If that file
+// is missing, the preseason set is used as is.
+let marketLive = false;
+const _isSkill = p => ['QB','RB','WR','TE'].includes(p.pos);
+const _tpStatic = TP.filter(p => !_isSkill(p));
+
+function applyMarketValues(players) {
+  // Drop every old skill-position value; what is left is kickers and defenses.
+  const staticKeys = new Set(_tpStatic.map(p => normPlayerName(p.name)));
+  Object.values(LEAGUE_DATA.rosters || {}).flat().forEach(p => {
+    if (p && ['K','D/ST','DST'].includes(p.pos)) staticKeys.add(normPlayerName(p.player));
+  });
+  for (const k of Object.keys(SP_DATA)) if (!staticKeys.has(normPlayerName(k))) delete SP_DATA[k];
+  TP.length = 0;
+  players.forEach(p => {
+    SP_DATA[p.name] = { f: p.f, kc: null };
+    TP.push({ name: p.name, pos: p.pos, team: p.team, age: p.age, val: p.val, adp: p.adp });
+  });
+  TP.push(..._tpStatic);
+  // Anyone rostered but still missing (mostly kickers and defenses) stays searchable.
+  const have = new Set(TP.map(p => normPlayerName(p.name)));
+  Object.values(LEAGUE_DATA.rosters || {}).flat().forEach(p => {
+    if (!p || !p.player || have.has(normPlayerName(p.player))) return;
+    have.add(normPlayerName(p.player));
+    const pos = p.pos === 'D/ST' ? 'DST' : p.pos;
+    const skill = _isSkill({ pos });
+    TP.push({ name: p.player, pos, team: 'NFL', age: 26, val: skill ? 3 : 10, adp: skill ? 250 : 200 });
+  });
+  marketLive = true;
+  _rosterPlayerCache.clear();
+
+  // Redraw whatever is on screen, keeping scenario toggles and any trade in progress.
+  if (typeof buildRosters === 'function') buildRosters();
+  _updateRosterAnalysisPanel();
+  ['a', 'b'].forEach(side => {
+    if (!tradeState[side].length) return;
+    tradeState[side] = tradeState[side].map(p => TP.find(q => normPlayerName(q.name) === normPlayerName(p.name)) || p);
+    renderSide(side);
+  });
+  const res = document.getElementById('trade-results');
+  if (res && res.classList.contains('visible')) analyzeTrade(false);
+  const src = document.getElementById('trade-market-src');
+  if (src && window.MSU_MARKET) src.innerHTML = window.MSU_MARKET.label();
+}
+
 // ---- State ----
 const tradeState = { a: [], b: [] };
 
 // ---- Keeper Lookup ----
-// Build normalized name → {cost, pos} map from LEAGUE_DATA rosters
-const KEEPER_LOOKUP = (function() {
-  const map = {};
-  try {
-    Object.values(LEAGUE_DATA.rosters).forEach(roster => {
-      roster.forEach(p => {
-        const raw = p.val2026;
-        const cost = (raw && raw !== 'TBD') ? parseInt(raw) : null;
-        if (p.player) map[p.player.trim().toLowerCase()] = { cost, pos: p.pos };
-      });
-    });
-  } catch(e) {}
-  return map;
-})();
+// Finds a player's row on the live rosters. Read at call time, not snapshotted at
+// load, so a Firebase sync or commissioner edit is picked up straight away.
+function findRosterRow(name) {
+  const key = normPlayerName(name);
+  for (const roster of Object.values(LEAGUE_DATA.rosters || {})) {
+    const row = (roster || []).find(p => p && p.player && normPlayerName(p.player) === key);
+    if (row) return { row, basis: rosterBasis(roster) };
+  }
+  return null;
+}
 
 // ---- Tier-based auction values from MSUFFL historical data (2022–2025) ----
 // Each tier: [expectedValue, low, high] — derived from actual league auction results
@@ -2265,50 +2369,51 @@ function nextYearCost(cost) {
   return Math.max(Math.round(cost * 1.20), cost + 4);
 }
 
-// Look up a player's 2026 keeper cost (or estimate if not in league)
+// What it costs to keep a player next year, using the same rosterCost() rule as the
+// Rosters page. null = value not set yet (TBD / restricted FA). Players on no roster
+// get an estimate.
 function getKeeperCost(player) {
-  // Try exact match first, then fuzzy (handles ALL-CAPS names like "JA'MARR CHASE")
-  const key = player.name.toLowerCase();
-  let entry = KEEPER_LOOKUP[key];
-  if (!entry) {
-    // Try partial match (last name)
-    const lastName = key.split(' ').slice(-1)[0];
-    entry = Object.entries(KEEPER_LOOKUP).find(([k]) => k.endsWith(lastName) && k.includes(key.split(' ')[0]))?.[1];
-  }
-  if (entry && entry.cost !== null) return entry.cost;
-  // Not in this league — estimate based on position + ADP
+  const hit = findRosterRow(player.name);
+  if (hit) return rosterCost(hit.row, hit.basis);
   return estimateDefaultKeeperCost(player.name, player.adp, player.pos);
 }
 
 // For players not on any roster, estimate a reasonable keeper baseline
 // QBs/TEs kept at a bigger discount (structurally cheaper position); RBs/WRs closer to market
 function estimateDefaultKeeperCost(name, adp, pos) {
-  const sp = SP_DATA[name];
-  const fair = sp ? sp.f : estimateFairAuctionValue(adp, pos);
+  const fair = fairValue({ name, adp, pos });
   const discount = { QB: 0.65, TE: 0.70, RB: 0.80, WR: 0.78, K: 0.90, DST: 0.90 };
   return Math.max(1, Math.round(fair * (discount[pos] || 0.75)));
 }
 
-// Contract surplus: what the player is "worth" vs what you pay to keep them
-// Uses per-player SP_DATA fair value when available; falls back to tier-based estimate
-function calcSurplus(player) {
+// Market value: per-player SP_DATA figure when available, else a tier-based estimate
+function fairValue(player) {
   const sp = SP_DATA[player.name];
-  const fair = sp ? sp.f : estimateFairAuctionValue(player.adp, player.pos);
-  // For keeper cost: use SP_DATA entry if it has one, else look up roster/estimate
-  const spCost = sp && sp.kc !== null ? sp.kc : null;
-  const cost = spCost !== null ? spCost : getKeeperCost(player);
-  return { cost, fair, surplus: Math.round(fair - cost) };
+  if (sp) return sp.f;
+  if (marketLive && ['QB','RB','WR','TE'].includes(player.pos)) return 0;   // unranked by the feed
+  return estimateFairAuctionValue(player.adp, player.pos);
 }
+
+// Contract surplus: what the player is "worth" vs what you pay to keep them next year.
+// SP_DATA.kc (pre-2026 keeper costs) is deliberately not used: the rosters are current.
+// cost is null when next year's value is TBD, and that counts as no surplus either way.
+function calcSurplus(player) {
+  const fair = fairValue(player);
+  const cost = getKeeperCost(player);
+  return { cost, fair, surplus: cost === null ? 0 : Math.round(fair - cost) };
+}
+const keeperText = cost => cost === null ? 'TBD' : '$' + cost;
 
 // ---- Helpers ----
 function calcRedraftScore(adp) {
   return Math.max(0, Math.round(((200 - adp) / 199) * 99));
 }
-function calcVal(player) {
+// `surplusOverride` lets the Rosters page grade against next-year keeper cost.
+function calcVal(player, surplusOverride) {
   // Base: 50% dynasty + 50% redraft
   const base = Math.round(player.val * 0.5 + calcRedraftScore(player.adp) * 0.5);
   // Contract surplus bonus: each $1 of surplus ≈ +0.4 pts, capped at ±18
-  const { surplus } = calcSurplus(player);
+  const surplus = surplusOverride !== undefined ? surplusOverride : calcSurplus(player).surplus;
   const bonus = Math.max(-18, Math.min(18, Math.round(surplus * 0.4)));
   return Math.max(1, base + bonus);
 }
@@ -2352,11 +2457,11 @@ function buildDropdown(query, side) {
   if (!matches.length) { dd.innerHTML = '<div class="player-dropdown-item"><span class="dd-name" style="color:var(--muted)">No players found</span></div>'; dd.classList.add('open'); return; }
   dd.innerHTML = matches.map(p => {
     const { cost, surplus } = calcSurplus(p);
-    const surplusStr = surplus >= 0 ? `<span style="color:var(--green)">+$${surplus}</span>` : `<span style="color:var(--red)">-$${Math.abs(surplus)}</span>`;
+    const surplusStr = cost === null ? '' : surplus >= 0 ? `<span style="color:var(--green)">+$${surplus}</span>` : `<span style="color:var(--red)">-$${Math.abs(surplus)}</span>`;
     return `<div class="player-dropdown-item" data-name="${p.name}" data-side="${side}">
       <span class="pos-badge pos-${p.pos}" style="font-size:0.7rem;padding:0.1rem 0.4rem;border-radius:4px">${p.pos}</span>
       <span class="dd-name">${p.name}</span>
-      <span class="dd-meta">${p.team} · $${cost} keeper</span>
+      <span class="dd-meta">${p.team} · ${keeperText(cost)} keeper</span>
       <span class="dd-val">${calcVal(p)} ${surplusStr}</span>
     </div>`;
   }).join('');
@@ -2396,13 +2501,15 @@ function renderSide(side) {
   }
   listEl.innerHTML = players.map(p => {
     const { cost, fair, surplus } = calcSurplus(p);
-    const surplusLabel = surplus >= 0
+    const surplusLabel = cost === null
+      ? `<span style="color:var(--muted);font-size:0.72rem;font-family:'DM Mono',monospace">no surplus yet</span>`
+      : surplus >= 0
       ? `<span style="color:var(--green);font-size:0.72rem;font-family:'DM Mono',monospace">+$${surplus} surplus</span>`
       : `<span style="color:var(--red);font-size:0.72rem;font-family:'DM Mono',monospace">-$${Math.abs(surplus)} over</span>`;
     return `<div class="trade-player-chip">
       <span class="pos-badge pos-${p.pos}" style="font-size:0.7rem;padding:0.1rem 0.4rem;border-radius:4px">${p.pos}</span>
       <span class="chip-name">${p.name}</span>
-      <span class="chip-meta">${p.team} · ${p.age}yo · <span style="color:var(--muted)">$${cost} keeper</span></span>
+      <span class="chip-meta">${p.team} · ${p.age}yo · <span style="color:var(--muted)">${keeperText(cost)} keeper</span></span>
       ${surplusLabel}
       <span class="chip-val">${calcVal(p)}</span>
       <button class="chip-remove" data-name="${p.name}" data-side="${side}" title="Remove">×</button>
@@ -2421,7 +2528,7 @@ function updateAnalyzeBtn() {
 }
 
 // ---- Analysis ----
-function analyzeTrade() {
+function analyzeTrade(scroll) {
   const a = tradeState.a, b = tradeState.b;
   const totA = totalSide(a), totB = totalSide(b);
   const wnA = avgWinNow(a), wnB = avgWinNow(b);
@@ -2448,6 +2555,9 @@ function analyzeTrade() {
   // ---- Score Grid ----
   const surpA = totalSurplus(a), surpB = totalSurplus(b);
   const sgEl = document.getElementById('score-grid');
+  const is27 = Object.values(LEAGUE_DATA.rosters || {}).some(ros => rosterBasis(ros) === '2027');
+  const surplusTitle = (is27 ? '2027 ' : '') + 'Contract Surplus';
+  const tbdNames = [...a, ...b].filter(p => getKeeperCost(p) === null).map(p => p.name);
   const wnWinner = wnA >= wnB ? 'A' : 'B';
   const rbWinner = rbA >= rbB ? 'A' : 'B';
   const contractWinner = surpA >= surpB ? 'A' : 'B';
@@ -2466,7 +2576,7 @@ function analyzeTrade() {
       <div><span class="tsc-badge ${rbWinner==='A'?'green':'red'}">Team ${rbWinner} better rebuild</span></div>
     </div>
     <div class="trade-score-card">
-      <div class="tsc-title">Contract Surplus</div>
+      <div class="tsc-title">${surplusTitle}</div>
       <div class="tsc-row"><span class="tsc-team">Team A gets</span><span class="tsc-val ${contractWinner==='A'?'win':'lose'}">${fmtSurplus(surpA)}</span></div>
       <div class="tsc-row"><span class="tsc-team">Team B gets</span><span class="tsc-val ${contractWinner==='B'?'win':'lose'}">${fmtSurplus(surpB)}</span></div>
       <div><span class="tsc-badge ${contractWinner==='A'?'green':'red'}">Team ${contractWinner} better deals</span></div>
@@ -2481,13 +2591,14 @@ function analyzeTrade() {
   // ---- Positional Notes ----
   const pnEl = document.getElementById('pos-needs');
   const notes = buildPosNotes(a, b);
+  if (tbdNames.length) notes.unshift({icon:'❔', text:`<strong>${tbdNames.join(', ')}</strong>: next year's keeper value is TBD, so contract surplus is not counted.`});
   pnEl.innerHTML = notes.map(n => `<div class="tpn-item"><span class="tpn-icon">${n.icon}</span><span class="tpn-text">${n.text}</span></div>`).join('') || '<div class="tpn-item"><span class="tpn-text" style="color:var(--muted)">No notable positional concerns.</span></div>';
 
   // ---- Verdict ----
   renderVerdict(a, b, totA, totB, wnA, wnB, rbA, rbB, diffPct, ageA, ageB, surpA, surpB);
 
   document.getElementById('trade-results').classList.add('visible');
-  document.getElementById('trade-results').scrollIntoView({behavior:'smooth', block:'start'});
+  if (scroll !== false) document.getElementById('trade-results').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 function buildPosNotes(a, b) {
@@ -2566,11 +2677,15 @@ function renderVerdict(a, b, totA, totB, wnA, wnB, rbA, rbB, diffPct, ageA, ageB
   if (contractDiff >= 5) {
     const topSurplusPlayer = (contractWinner === 'A' ? a : b).reduce((best, p) => calcSurplus(p).surplus > calcSurplus(best).surplus ? p : best);
     const { cost, fair, surplus } = calcSurplus(topSurplusPlayer);
+    if (surplus <= 0) {
+      contractLine = `<strong>Contract value:</strong> Team ${contractWinner} takes on less overpay, though neither side of that deal is a bargain at next year's keeper prices.`;
+    } else {
     // Note the position pricing dynamic
     const posNote = ['QB','TE'].includes(topSurplusPlayer.pos)
       ? `${topSurplusPlayer.pos}s are typically cheaper to keep`
       : `${topSurplusPlayer.pos}s command higher keeper prices`;
-    contractLine = `<strong>Contract value:</strong> Team ${contractWinner} acquires better keeper deals — notably <strong>${topSurplusPlayer.name}</strong> at $${cost}/yr vs. a fair value of ~$${fair} (${posNote}). That $${surplus} surplus compounds as costs escalate each year.`;
+    contractLine = `<strong>Contract value:</strong> Team ${contractWinner} acquires better keeper deals — notably <strong>${topSurplusPlayer.name}</strong> at $${cost}/yr vs. a fair value of ~$${fair} (${posNote}). That $${surplus} surplus shrinks as costs escalate each year.`;
+    }
   }
 
   // Age context
@@ -2591,7 +2706,7 @@ function renderVerdict(a, b, totA, totB, wnA, wnB, rbA, rbB, diffPct, ageA, ageB
       ${line3 ? `<p>${line3}</p>` : ''}
       ${contractLine ? `<p>${contractLine}</p>` : ''}`;
 
-  if (topGet) html += `<p><strong>Key player:</strong> ${topGet.name} (${topGet.pos}, ${topGet.team}) is the headliner — valued at <strong>${calcVal(topGet)} pts</strong>, keeper cost <strong>$${getKeeperCost(topGet)}</strong> with a dynasty score of ${topGet.val}/100.</p>`;
+  if (topGet) html += `<p><strong>Key player:</strong> ${topGet.name} (${topGet.pos}, ${topGet.team}) is the headliner — valued at <strong>${calcVal(topGet)} pts</strong>, keeper cost <strong>${keeperText(getKeeperCost(topGet))}</strong> with a dynasty score of ${topGet.val}/100.</p>`;
 
   html += `</div><div class="verdict-tags">${tags.map(t=>`<span class="verdict-tag ${t.cls}">${t.label}</span>`).join('')}</div>`;
   el.innerHTML = html;
@@ -2623,15 +2738,18 @@ document.getElementById('trade-reset-btn').addEventListener('click', () => {
 
 // Expose shared valuation data + utility functions for roster analysis
 window._MSU = {
-  SP_DATA, TP, KEEPER_LOOKUP,
+  SP_DATA, TP, fairValue,
   calcVal, calcWinNow, calcRebuild, calcSurplus, calcRedraftScore,
-  estimateFairAuctionValue, estimateDefaultKeeperCost, totalSide
+  estimateFairAuctionValue, estimateDefaultKeeperCost, totalSide,
+  isLive: () => marketLive
 };
 
 // buildRosters() runs earlier in this file, before this IIFE has published
 // _MSU — so the team cards rendered with "Analysis loading…". Re-render now
 // that the valuation data exists.
 if (typeof buildRosters === 'function') { try { buildRosters(); } catch(e) {} }
+
+if (window.MSU_MARKET) window.MSU_MARKET.start(applyMarketValues);
 
 })(); // end trade analyzer IIFE
 
@@ -3127,6 +3245,7 @@ if (typeof buildRosters === 'function') { try { buildRosters(); } catch(e) {} }
     if (pageId === 'writeups') injectWriteupsEditBar();
     if (pageId === 'rules')    injectRulesEditBar();
     if (pageId === 'rosters' && typeof window.injectRosterSyncBar === 'function') window.injectRosterSyncBar();
+    if (pageId === 'history' && typeof window.injectHistorySyncBar === 'function') window.injectHistorySyncBar();
   }
 
   /* ══════════════════════════════════════════════════════════
@@ -5636,7 +5755,8 @@ if (typeof buildRosters === 'function') { try { buildRosters(); } catch(e) {} }
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
   function showToolbar() {
-    document.getElementById('comm-toolbar').classList.add('visible');
+    // The bottom commissioner toolbar is retired (it covered Save buttons and wasn't used):
+    // editing tools appear on each page, and the 🔓 icon logs out.
     const btn = document.getElementById('comm-lock-btn');
     btn.textContent = '🔓'; btn.classList.add('unlocked');
     btn.title = 'Commissioner mode active — click to logout';

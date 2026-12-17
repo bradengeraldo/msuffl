@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2026-12-09e">
+<link rel="stylesheet" href="styles.css?v=2026-12-17a">
 </head>
 <body>
 
@@ -198,6 +198,7 @@
     <div class="trade-hero">
       <h2>Trade <span>Analyzer</span></h2>
       <p>Add players to each side, then get an ADP-based value breakdown and plain-English verdict.</p>
+      <p id="trade-market-src" style="font-size:0.75rem;margin-top:0.4rem"></p>
     </div>
 
     <div class="trade-builder">
@@ -259,7 +260,7 @@
 </main>
 
 <!-- Build stamp — confirm which code a browser is actually running. Bump on each deploy. -->
-<div id="build-stamp" style="position:fixed;bottom:4px;right:6px;font:10px/1.2 monospace;color:#3a3a3a;z-index:9999;pointer-events:none;">html 2026-12-14a · app <span id="app-build">NOT-LOADED</span></div>
+<div id="build-stamp" style="position:fixed;bottom:4px;right:6px;font:10px/1.2 monospace;color:#3a3a3a;z-index:9999;pointer-events:none;">html 2026-12-17c · app <span id="app-build">NOT-LOADED</span></div>
 
 <script>
   // leagueData.js is rewritten by the commissioner save engine at unpredictable
@@ -280,8 +281,9 @@
 </script>
 <script defer src="funStats.js?v=2026-12-09c"></script>
 <script defer src="rosterSync.js?v=2026-12-14b"></script>
-<script defer src="historySync.js?v=2026-12-14b"></script>
-<script defer src="app.js?v=2026-12-14a"></script>
+<script defer src="historySync.js?v=2026-12-14c"></script>
+<script defer src="marketValues.js?v=2026-12-17c"></script>
+<script defer src="app.js?v=2026-12-17c"></script>
 
 <!-- ===== COMMISSIONER MODE ===== -->
 
@@ -321,7 +323,7 @@
 <!-- ===== END COMMISSIONER MODE ===== -->
 
 <!-- ===== KEEPER SUBMISSION PORTAL ===== -->
-<script defer src="keepers.js?v=2026-10-14c"></script>
+<script defer src="keepers.js?v=2026-12-17a"></script>
 <!-- ===== END KEEPER SUBMISSION PORTAL ===== -->
 
 </body>
