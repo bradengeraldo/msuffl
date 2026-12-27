@@ -49,7 +49,7 @@
     // in this browser so a repeat visit only asks ESPN for the last couple of periods.
     const periods = [...Array(curPeriod + 2).keys()];
     const txCache = (() => { try { return JSON.parse(localStorage.getItem(TX_KEY)) || {}; } catch (e) { return {}; } })();
-    const trim = j => ({transactions: (j.transactions || []).map(t => ({id: t.id, status: t.status, type: t.type, processDate: t.processDate,
+    const trim = j => ({transactions: (j.transactions || []).filter(t => t.status === 'EXECUTED' && (t.type === 'WAIVER' || t.type === 'FREEAGENT')).map(t => ({id: t.id, status: t.status, type: t.type, processDate: t.processDate,
       proposedDate: t.proposedDate, bidAmount: t.bidAmount, scoringPeriodId: t.scoringPeriodId,
       items: (t.items || []).map(it => ({type: it.type, playerId: it.playerId, toTeamId: it.toTeamId}))}))});
     const pages = await Promise.all(periods.map(async sp => {
