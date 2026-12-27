@@ -3,7 +3,7 @@
 // Self-reported build of THIS file. Stamped into the on-screen build marker so we
 // can tell whether app.js itself actually updated on the server — the index.html
 // stamp only proves index.html updated, not this script.
-const APP_BUILD = '2026-12-17c';
+const APP_BUILD = '2026-12-27c';
 (function stampAppBuild(){
   function paint(){
     const el = document.getElementById('app-build');
@@ -117,7 +117,7 @@ function buildHome() {
 
   // Build per-team career stats, then sort most-decorated first
   // (titles desc, then win% desc, then name) so the trophy case leads.
-  const teamRows = Object.keys(LEAGUE_DATA.rosters).map(team => {
+  const teamRows = Object.keys(viewRosters()).map(team => {
     const mgr = TEAM_TO_MGR[team] || team;
     let owner = teamToOwner[team];
     if (!owner) {
@@ -170,10 +170,13 @@ function buildHome() {
       <div class="section-title"${i ? ' style="margin-top:2rem"' : ''}>${c.title}</div>
       <div class="teams-grid">${c.rows.map(cardHtml).join('')}</div>
     `).join('');
-  grid.addEventListener('click', e => {
-    const card = e.target.closest('.team-card[data-team]');
-    if (card) showTeamDetail(card.dataset.team);
-  });
+  if (!grid._cardClickWired) {   // buildHome() re-runs when live ESPN data arrives
+    grid._cardClickWired = true;
+    grid.addEventListener('click', e => {
+      const card = e.target.closest('.team-card[data-team]');
+      if (card) showTeamDetail(card.dataset.team);
+    });
+  }
 }
 
 
@@ -521,8 +524,18 @@ function getRookiePickSlots(team) {
 }
 
 // A team's roster plus its unused picks — the real 2026 commitment.
+// Rosters to SHOW: the live ESPN rosters (rosterSync.js) when they've loaded, else the saved
+// ones. A logged-in commissioner always sees the saved rosters. Editing, keepers, budgets and
+// the live draft keep using LEAGUE_DATA.rosters directly.
+function viewRosters() {
+  const live = window.LIVE_ROSTERS;
+  if (live && !(window.commMode && window.commMode.isUnlocked && window.commMode.isUnlocked())) return live;
+  return LEAGUE_DATA.rosters || {};
+}
+window.viewRosters = viewRosters;
+
 function rosterWithPicks(team) {
-  const roster = (LEAGUE_DATA.rosters && LEAGUE_DATA.rosters[team]) || [];
+  const roster = viewRosters()[team] || [];
   return roster.concat(getRookiePickSlots(team));
 }
 
@@ -575,7 +588,7 @@ function rosterBudget(team, entries) {
 
 function buildRosters() {
   const grid = document.getElementById('rosters-teams-grid');
-  const teams = Object.keys(LEAGUE_DATA.rosters).sort();
+  const teams = Object.keys(viewRosters()).sort();
   grid.innerHTML = teams.map(team => {
     const mgr = TEAM_TO_MGR[team] || team;
     const roster = rosterWithPicks(team);
@@ -797,7 +810,7 @@ document.getElementById('roster-search').addEventListener('input', function() {
     return;
   }
   // Search through roster data
-  const teams = Object.keys(LEAGUE_DATA.rosters);
+  const teams = Object.keys(viewRosters());
   const matchedTeams = new Set();
   teams.forEach(team => {
     const mgr = TEAM_TO_MGR[team] || '';
@@ -805,7 +818,7 @@ document.getElementById('roster-search').addEventListener('input', function() {
       matchedTeams.add(team);
       return;
     }
-    const roster = LEAGUE_DATA.rosters[team] || [];
+    const roster = viewRosters()[team] || [];
     if (roster.some(p => p.player.toLowerCase().includes(q))) {
       matchedTeams.add(team);
     }
@@ -1290,6 +1303,8 @@ function buildHistory() {
   // ===== Section tab switching =====
   const sectionTabs = document.querySelectorAll('#history-section-tabs .history-section-tab');
   sectionTabs.forEach(tab => {
+    if (tab.dataset.bound) return;   // buildHistory() runs again when live ESPN numbers arrive
+    tab.dataset.bound = '1';
     tab.addEventListener('click', () => {
       sectionTabs.forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
@@ -1432,12 +1447,12 @@ function buildHistory() {
     });
   }
   headers.forEach((h, i) => {
-    h.addEventListener('click', () => {
+    h.onclick = () => {   // onclick (not addEventListener) so a rebuild replaces the handler
       const key = sortKeys[i];
       if (key === curKey) curDir = -curDir;
       else { curKey = key; curDir = (key === 'owner') ? 1 : (key === 'best') ? 1 : -1; }
       sortBy(curKey, curDir);
-    });
+    };
   });
   sortBy('wpct', -1);
 
@@ -1556,7 +1571,7 @@ function buildHistory() {
     }).join('');
   }
 
-  h2hSelect.addEventListener('change', () => renderH2H(h2hSelect.value));
+  h2hSelect.onchange = () => renderH2H(h2hSelect.value);
   // Default to first current owner
   const defaultOwner = current[0] || allOwners[0];
   h2hSelect.value = defaultOwner;
@@ -1711,6 +1726,14 @@ buildRules();
 buildHistory();
 buildLegacy();
 buildFunStats();
+if (typeof buildHallOfFame === 'function') buildHallOfFame();
+
+// Live data: the page has drawn from the saved files; now pull this season from ESPN and redraw.
+// History through last season stays exactly as saved (historyBase.json).
+setTimeout(() => {
+  if (window.HistorySync && window.HistorySync.startLive) window.HistorySync.startLive();
+  if (window.RosterSync && window.RosterSync.startLive) window.RosterSync.startLive();
+}, 0);
 
 // Make showTeamDetail global
 window.showTeamDetail = showTeamDetail;
@@ -2252,7 +2275,7 @@ const _tpStatic = TP.filter(p => !_isSkill(p));
 function applyMarketValues(players) {
   // Drop every old skill-position value; what is left is kickers and defenses.
   const staticKeys = new Set(_tpStatic.map(p => normPlayerName(p.name)));
-  Object.values(LEAGUE_DATA.rosters || {}).flat().forEach(p => {
+  Object.values(viewRosters()).flat().forEach(p => {
     if (p && ['K','D/ST','DST'].includes(p.pos)) staticKeys.add(normPlayerName(p.player));
   });
   for (const k of Object.keys(SP_DATA)) if (!staticKeys.has(normPlayerName(k))) delete SP_DATA[k];
@@ -2264,7 +2287,7 @@ function applyMarketValues(players) {
   TP.push(..._tpStatic);
   // Anyone rostered but still missing (mostly kickers and defenses) stays searchable.
   const have = new Set(TP.map(p => normPlayerName(p.name)));
-  Object.values(LEAGUE_DATA.rosters || {}).flat().forEach(p => {
+  Object.values(viewRosters()).flat().forEach(p => {
     if (!p || !p.player || have.has(normPlayerName(p.player))) return;
     have.add(normPlayerName(p.player));
     const pos = p.pos === 'D/ST' ? 'DST' : p.pos;
@@ -2296,7 +2319,7 @@ const tradeState = { a: [], b: [] };
 // load, so a Firebase sync or commissioner edit is picked up straight away.
 function findRosterRow(name) {
   const key = normPlayerName(name);
-  for (const roster of Object.values(LEAGUE_DATA.rosters || {})) {
+  for (const roster of Object.values(viewRosters())) {
     const row = (roster || []).find(p => p && p.player && normPlayerName(p.player) === key);
     if (row) return { row, basis: rosterBasis(roster) };
   }
@@ -2555,7 +2578,7 @@ function analyzeTrade(scroll) {
   // ---- Score Grid ----
   const surpA = totalSurplus(a), surpB = totalSurplus(b);
   const sgEl = document.getElementById('score-grid');
-  const is27 = Object.values(LEAGUE_DATA.rosters || {}).some(ros => rosterBasis(ros) === '2027');
+  const is27 = Object.values(viewRosters()).some(ros => rosterBasis(ros) === '2027');
   const surplusTitle = (is27 ? '2027 ' : '') + 'Contract Surplus';
   const tbdNames = [...a, ...b].filter(p => getKeeperCost(p) === null).map(p => p.name);
   const wnWinner = wnA >= wnB ? 'A' : 'B';
@@ -5770,6 +5793,7 @@ if (window.MSU_MARKET) window.MSU_MARKET.start(applyMarketValues);
   function logout() {
     sessionStorage.removeItem('comm_unlocked');
     sessionStorage.removeItem('comm_token');
+    if (window.RosterSync && window.RosterSync.redraw) window.RosterSync.redraw();   // back to the live rosters
     hideToolbar();
     if (window._fbApp && typeof firebase !== 'undefined' && firebase.auth) {
       firebase.auth().signOut().catch(() => {});
@@ -5816,6 +5840,7 @@ if (window.MSU_MARKET) window.MSU_MARKET.start(applyMarketValues);
       document.getElementById('comm-password-input').value = '';
       closeModal('comm-login-overlay');
       sessionStorage.setItem('comm_unlocked', '1');
+      if (window.RosterSync && window.RosterSync.redraw) window.RosterSync.redraw();   // commissioner works on the saved rosters
       // Already have a remembered GitHub token on this device: done.
       if (getToken()) { showToolbar(); return; }
       openModal('comm-token-overlay');

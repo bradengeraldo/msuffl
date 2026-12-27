@@ -246,8 +246,42 @@
     const bRaw = {}; Object.keys(benchRaw || {}).forEach(y => { if (seasons[y]) bRaw[y] = benchRaw[y]; });
     const bench = Object.keys(bRaw).length ? summarizeBench(bRaw, seasons) : null;
     const fun = funStats(seasons, gamesBy, playoffsBy, bench);
-    return {hist, fun, owners, ownersChanged, warnings,
+    return {hist, fun, owners, ownersChanged, warnings, base: makeBase(seasons, gamesBy, playoffsBy, bRaw, owners),
       gamesCount: Object.values(gamesBy).reduce((n, g) => n + g.length, 0)};
+  }
+
+  // ---------------------------------------------------------------- static base + live season
+  // historyBase.json = every FINISHED season, already built (standings, games, playoff games,
+  // lineup weeks). The page fetches only the newer season(s) from ESPN and rebuilds on top.
+  function makeBase(seasons, gamesBy, playoffsBy, benchRaw, owners) {
+    const ys = Object.keys(seasons).map(Number).sort((a, b) => a - b);
+    const done = [];
+    for (const y of ys) { if (!seasons[y].complete) break; done.push(y); }   // finished seasons, oldest first, no gaps
+    const maxYear = done.length ? done[done.length - 1] : 0;
+    const pick = (o, list) => Object.fromEntries(list.filter(y => o && o[y] != null).map(y => [String(y), o[y]]));
+    const later = ys.filter(y => y > maxYear);
+    return {maxYear, seasons: pick(seasons, done), games: pick(gamesBy, done), playoffs: pick(playoffsBy, done),
+      bench: pick(benchRaw, done), benchSeed: pick(benchRaw, later),
+      owners: Object.fromEntries(Object.entries(owners).filter(([y, m]) => /^\d+$/.test(y) && +y >= maxYear && m && typeof m === 'object'))};
+  }
+
+  function buildFromBase(base, liveRaws, liveBench) {
+    const owners = JSON.parse(JSON.stringify(base.owners || {}));
+    const seasons = {}, gamesBy = {}, playoffsBy = {};
+    Object.keys(base.seasons).forEach(y => { seasons[y] = base.seasons[y]; gamesBy[y] = base.games[y]; playoffsBy[y] = (base.playoffs || {})[y] || []; });
+    Object.keys(liveRaws || {}).map(Number).sort((a, b) => a - b).forEach(y => {
+      if (!owners[String(y)]) {
+        const prev = owners[String(y - 1)]; if (!prev) throw new Error(`No owners for ${y}`);
+        owners[String(y)] = JSON.parse(JSON.stringify(prev));
+      }
+      liveRaws[y].teams.forEach(t => { if (!owners[String(y)][String(t.id)]) throw new Error(`Team ${t.id} has no owner for ${y}`); });
+      const [s, g] = buildSeason(y, liveRaws[y], owners); seasons[y] = s; gamesBy[y] = g; playoffsBy[y] = playoffGames(liveRaws[y]);
+    });
+    const bRaw = Object.assign({}, base.bench || {});
+    Object.entries(liveBench || {}).forEach(([y, c]) => { if (seasons[y] && Object.keys(c).length) bRaw[y] = c; });
+    const hist = buildHistory(seasons, gamesBy);
+    const bench = Object.keys(bRaw).length ? summarizeBench(bRaw, seasons) : null;
+    return {hist, fun: funStats(seasons, gamesBy, playoffsBy, bench)};
   }
 
   function renderFile(hist, fun, stamp) {
@@ -331,7 +365,30 @@
     return {...built, changedFiles, season: cur};
   }
 
+  // Lineup weeks for a season newer than the base: saved weeks are reused only when every
+  // team's score in them matches the final score in the ESPN schedule (so a week saved
+  // mid-Monday-night is fetched again); fully decided weeks go to `keep` for caching.
+  async function liveBenchFor(y, raw, seed, fetchWeek) {
+    const complete = raw.teams.every(t => (t.rankCalculatedFinal || 0) > 0);
+    const gl = regGames(raw), ss = raw.settings.scheduleSettings;
+    const thru = complete ? ss.matchupPeriodCount : gl.reduce((m, g) => Math.max(m, g[0]), 0);
+    const score = {}, decided = {};
+    gl.forEach(([wk, h, hp, a, ap]) => { score[wk + ':' + h] = hp; score[wk + ':' + a] = ap; decided[wk] = (decided[wk] || 0) + 1; });
+    const full = wk => decided[wk] * 2 >= raw.teams.length;
+    const ok = (wk, rows) => full(wk) && Array.isArray(rows) && rows.length >= raw.teams.length &&
+      rows.every(r => score[wk + ':' + r.tid] != null && Math.abs(score[wk + ':' + r.tid] - r.score) < 0.011);
+    const cache = {}, keep = {};
+    for (let wk = 1; wk <= thru; wk++) {
+      const have = (seed || {})[String(wk)];
+      if (ok(wk, have)) { cache[String(wk)] = have; keep[String(wk)] = have; continue; }
+      const rows = await fetchWeek(y, wk, raw.settings.rosterSettings.lineupSlotCounts);
+      cache[String(wk)] = rows; if (ok(wk, rows)) keep[String(wk)] = rows;
+    }
+    return {cache, keep};
+  }
+
   const api = {pyRound, buildSeason, buildHistory, funStats, summarizeBench, optimalPoints, buildAll, renderFile,
+    makeBase, buildFromBase, liveBenchFor,
     fetchSeason, fetchBenchWeek, gather, currentSeason, regGames};
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
@@ -358,7 +415,10 @@
 
   // League history preview: returns HTML for the stats part of the combined window.
   function statsPreview(G) {
-    const oldH = typeof HISTORY_DATA !== 'undefined' ? HISTORY_DATA : null, oldF = typeof FUN_STATS !== 'undefined' ? FUN_STATS : null;
+    // compare against what's SAVED on the site, not the live numbers already on screen
+    const saved = root.__HISTORY_SAVED;
+    const oldH = saved ? saved.hist : typeof HISTORY_DATA !== 'undefined' ? HISTORY_DATA : null;
+    const oldF = saved ? saved.fun : typeof FUN_STATS !== 'undefined' ? FUN_STATS : null;
     const s1 = G.hist.seasons[String(G.season)], s0 = oldH && oldH.seasons[String(G.season)];
     const thru = s => !s ? 0 : (s.complete ? s.regWeeks : s.throughWeek);
     const oldGames = oldH ? Object.values(oldH.seasons).reduce((n, s) => n + s.teams.reduce((m, t) => m + t.w + t.l + t.t, 0), 0) / 2 : 0;
@@ -482,6 +542,7 @@
       report('Saving needs your GitHub token. Log out (🔓), log back in, and paste it when asked.'); return false;
     }
     const files = Object.assign({}, G.changedFiles, {'historyData.js': renderFile(G.hist, G.fun, stampNow())});
+    if (G.base) files['historyBase.json'] = JSON.stringify(G.base);
     const order = Object.keys(files).sort((a, b) => (a === 'historyData.js') - (b === 'historyData.js'));   // data files first
     try {
       for (const path of order) {
@@ -518,6 +579,50 @@
     hero ? hero.after(bar) : page.insertBefore(bar, page.firstChild);
     bar.querySelector('#hs-open').addEventListener('click', open);
   };
-  root.HistorySync = Object.assign(api, {open, save, statsPreview});
+  // ---------------------------------------------------------------- live season for every visitor
+  // Runs once after the page has drawn from the saved historyData.js. Fetches the season(s)
+  // newer than historyBase.json from ESPN, rebuilds every League History number, and redraws.
+  // Nothing is saved; if anything fails the saved numbers simply stay on screen.
+  const LIVE_KEY = 'msuffl_hist_live_v1';
+  const lsGet = () => { try { return JSON.parse(localStorage.getItem(LIVE_KEY)) || {}; } catch (e) { return {}; } };
+  const lsSet = v => { try { localStorage.setItem(LIVE_KEY, JSON.stringify(v)); } catch (e) { /* full or private */ } };
+  const swap = (target, src) => { Object.keys(target).forEach(k => delete target[k]); Object.assign(target, src); };
+  let liveRun = null;
+  function startLive() {
+    if (liveRun || typeof HISTORY_DATA === 'undefined' || typeof FUN_STATS === 'undefined') return liveRun;
+    liveRun = (async () => {
+      const r = await fetch('historyBase.json', {cache: 'no-cache'});
+      if (!r.ok) return {skipped: 'no historyBase.json on the site'};
+      const base = await r.json(), cur = currentSeason(), store = lsGet();
+      const liveRaws = {}, liveBench = {};
+      for (let y = base.maxYear + 1; y <= cur; y++) {
+        let raw;
+        try { raw = await fetchSeason(y); } catch (e) { if (y === cur && /^40\d/.test(e.message)) break; throw e; }   // new season not on ESPN yet
+        if (!raw || !raw.schedule || !regGames(raw).length) continue;
+        liveRaws[y] = raw;
+        if (y >= 2019 && y >= PUBLIC_FROM) {
+          const seed = Object.assign({}, (base.benchSeed || {})[y], store[y] || {});
+          const {cache, keep} = await liveBenchFor(y, raw, seed, fetchBenchWeek);
+          liveBench[y] = cache; store[y] = keep;
+        } else if ((base.benchSeed || {})[y]) liveBench[y] = base.benchSeed[y];
+      }
+      Object.keys(store).forEach(y => { if (+y <= base.maxYear) delete store[y]; }); lsSet(store);
+      const {hist, fun} = buildFromBase(base, liveRaws, liveBench);
+      const lost = HISTORY_DATA.years.filter(y => !hist.years.includes(y));
+      if (lost.length) return {skipped: 'live build is missing ' + lost.join(', ')};
+      root.HISTORY_LIVE_AT = new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+      const changed = JSON.stringify(hist) !== JSON.stringify(HISTORY_DATA) || JSON.stringify(fun) !== JSON.stringify(FUN_STATS);
+      if (changed) {
+        if (!root.__HISTORY_SAVED) root.__HISTORY_SAVED = {hist: JSON.parse(JSON.stringify(HISTORY_DATA)), fun: JSON.parse(JSON.stringify(FUN_STATS))};
+        swap(HISTORY_DATA, hist); swap(FUN_STATS, fun);
+        ['buildHistory', 'buildLegacy', 'buildHome'].forEach(fn => { try { if (typeof root[fn] === 'function') root[fn](); } catch (e) { console.warn(fn, e); } });
+      }
+      try { if (typeof root.buildFunStats === 'function') root.buildFunStats(); } catch (e) { console.warn('buildFunStats', e); }
+      return {changed, seasons: Object.keys(liveRaws)};
+    })().catch(e => { console.warn('Live league history update failed; showing the saved numbers.', e); return {error: String(e)}; });
+    return liveRun;
+  }
+
+  root.HistorySync = Object.assign(api, {open, save, statsPreview, startLive});
   root.EspnSync = {open};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -11,7 +11,8 @@ function buildFunStats() {
       .forEach(t => teamOwners(t).forEach(o => champs.add(o))));
     const live = HISTORY_DATA.years.find(y => HISTORY_DATA.seasons[y].complete === false);
     sub.textContent = `${done.length} seasons${live ? ' + ' + live + ' in progress' : ''}. ${champs.size} champions. ` +
-      (typeof HISTORY_SYNCED_AT !== 'undefined' ? `Synced from ESPN ${HISTORY_SYNCED_AT}.` : 'Live from ESPN.');
+      (window.HISTORY_LIVE_AT ? `Live from ESPN · updated ${window.HISTORY_LIVE_AT}.`
+        : typeof HISTORY_SYNCED_AT !== 'undefined' ? `Synced from ESPN ${HISTORY_SYNCED_AT}.` : 'Live from ESPN.');
   }
   if (!root || typeof FUN_STATS === 'undefined') return;
   const F = FUN_STATS;
@@ -139,15 +140,167 @@ function buildFunStats() {
 
 
 // ===================== HALL OF FAME =====================
-// League History > Hall of Fame, from HALL_OF_FAME (hallOfFame.js, built by tools/hall_of_fame.py).
-function buildHallOfFame() {
+// League History > Hall of Fame. hallOfFame.js (tools/hall_of_fame.py) holds the finished
+// seasons; any newer season is pulled live from ESPN in the visitor's browser each time the
+// tab opens and merged in. Finished weeks are cached in localStorage, so a repeat visit only
+// asks ESPN for the latest week. The pure parts (hofCompute) also run in Node for checking.
+const HOF_LIVE = (function () {
+  const LEAGUE_ID = 177640, CACHE_KEY = 'msuffl_hof_live_v1';
+  const POS = {1: 'QB', 2: 'RB', 3: 'WR', 4: 'TE', 5: 'K', 16: 'D/ST'};
+  const API = y => `https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${y}/segments/0/leagues/${LEAGUE_ID}?`;
+  const getJSON = async (url, opts) => { const r = await fetch(url, opts); if (!r.ok) throw new Error(`ESPN ${r.status}`); const j = await r.json(); return Array.isArray(j) ? j[0] : j; };
+  const currentSeason = (d = new Date()) => (d.getMonth() + 1 >= 8 ? d.getFullYear() : d.getFullYear() - 1);
+  const loadCache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY)) || {}; } catch (e) { return {}; } };
+  const saveCache = c => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) { /* private mode etc. */ } };
+  const ownerOf = (B, y, tid) => {
+    const yrs = Object.keys(B.owners || {}).map(Number).filter(n => n <= y).sort((a, b) => b - a);
+    for (const yy of yrs) { const o = B.owners[yy][tid]; if (o) return o; }
+    return `team ${tid}`;
+  };
+
+  // One matchup period -> [[playerId, name, pos, 'w'|'l'|'t', owner], ...] for decided games (same rules as tools/starter_wins.py)
+  function parseWeek(j, mp, owner) {
+    const rows = []; let found = false, pending = 0;
+    (j.schedule || []).forEach(m => {
+      if (m.matchupPeriodId !== mp || !m.away) return;
+      if (!['NONE', 'WINNERS_BRACKET'].includes(m.playoffTierType || 'NONE')) return;
+      if (m.winner == null || m.winner === 'UNDECIDED') { pending++; return; }
+      [['home', {HOME: 'w', AWAY: 'l'}[m.winner] || 't'], ['away', {AWAY: 'w', HOME: 'l'}[m.winner] || 't']].forEach(([side, res]) => {
+        const me = m[side], entries = ((me.rosterForCurrentScoringPeriod || {}).entries) || [];
+        if (entries.length) found = true;
+        entries.forEach(e => {
+          if (e.lineupSlotId === 20 || e.lineupSlotId === 21) return;
+          const pl = (e.playerPoolEntry || {}).player; if (!pl) return;
+          rows.push([String(pl.id), pl.fullName || '?', POS[pl.defaultPositionId] || '', res, owner(me.teamId)]);
+        });
+      });
+    });
+    return {rows, found, pending};
+  }
+
+  // Fetch every season newer than the baked-in data. Returns {seasons: {y: {complete, weeks: {mp: rows}, title}}}
+  async function fetchLive(B, onProgress) {
+    const cache = loadCache(), cur = currentSeason();
+    const baseMax = Math.max(0, ...B.starters.seasons, ...Object.keys(B.titles).map(Number));
+    const out = {};
+    for (let y = baseMax + 1; y <= cur; y++) {
+      let st;
+      try { st = await getJSON(API(y) + 'view=mSettings&view=mStatus&view=mTeam'); }
+      catch (e) { if (y === cur && /ESPN 40\d/.test(e.message)) break; throw e; }   // new season not on ESPN yet
+      const teams = st.teams || [];
+      const complete = teams.length > 0 && teams.every(t => (t.rankCalculatedFinal || 0) > 0);
+      const periods = (st.settings && st.settings.scheduleSettings && st.settings.scheduleSettings.matchupPeriods) || {};
+      const curMp = (st.status && st.status.currentMatchupPeriod) || 99;
+      const c = cache[y] = cache[y] || {weeks: {}};
+      const own = tid => ownerOf(B, y, tid);
+      const todo = Object.keys(periods).map(Number).sort((a, b) => a - b).filter(mp => mp <= curMp && !c.weeks[mp]);
+      const fresh = {};
+      for (let i = 0; i < todo.length; i += 4) {          // a few at a time, to be polite to ESPN
+        await Promise.all(todo.slice(i, i + 4).map(async mp => {
+          const hdr = {'x-fantasy-filter': JSON.stringify({schedule: {filterMatchupPeriodIds: {value: [mp]}}})};
+          const rows = []; let pending = 0;
+          for (const wk of periods[mp]) {
+            const j = await getJSON(API(y) + `view=mMatchupScore&view=mScoreboard&scoringPeriodId=${wk}`, {headers: hdr});
+            const r = parseWeek(j, mp, own); rows.push(...r.rows); pending += r.pending;
+          }
+          // cache a week only once it is over and every game in it is decided
+          if (rows.length && (mp < curMp || complete) && !pending) c.weeks[mp] = rows; else fresh[mp] = rows;
+        }));
+        if (onProgress) onProgress();
+      }
+      if (complete && !c.title) {
+        const champ = teams.find(t => t.rankCalculatedFinal === 1);
+        const lastMp = Math.max(...Object.keys(periods).map(Number));
+        const wk = (st.status && st.status.finalScoringPeriod) || Math.max(...(periods[lastMp] || [17]));
+        const r = await getJSON(API(y) + `view=mRoster&scoringPeriodId=${wk}`);
+        const t = (r.teams || []).find(x => x.id === champ.id);
+        const entries = ((t || {}).roster || {}).entries || [];
+        if (entries.length) c.title = {owner: own(champ.id), team: (champ.name || `${champ.location || ''} ${champ.nickname || ''}`).trim(),
+          players: entries.map(e => { const pl = (e.playerPoolEntry || {}).player || {}; return [String(pl.id || e.playerId), pl.fullName || '?', POS[pl.defaultPositionId] || '']; })};
+      }
+      out[y] = {complete, weeks: Object.assign({}, c.weeks, fresh), title: c.title || null};
+    }
+    saveCache(cache);
+    return out;
+  }
+
+  // Cached-only view of the live seasons (instant render before ESPN answers)
+  function cached(B) {
+    const cache = loadCache(), out = {};
+    const baseMax = Math.max(0, ...B.starters.seasons, ...Object.keys(B.titles).map(Number));
+    Object.keys(cache).map(Number).filter(y => y > baseMax).forEach(y => { out[y] = {complete: !!cache[y].title, weeks: cache[y].weeks || {}, title: cache[y].title || null}; });
+    return out;
+  }
+  return {fetchLive, cached, parseWeek, currentSeason};
+})();
+
+const HOF_POS_ORDER = {QB: 0, RB: 1, WR: 2, TE: 3, K: 4, 'D/ST': 5};
+const pyCmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+// base (HALL_OF_FAME) + live seasons -> the shape the page renders
+function hofCompute(B, live) {
+  live = live || {};
+  const H = {};
+  // ---- titles
+  const titles = Object.assign({}, B.titles);
+  Object.entries(live).forEach(([y, s]) => { if (s.title) titles[y] = s.title; });
+  const years = Object.keys(titles).sort((a, b) => a - b);
+  if (years.length) {
+    const seen = {}, names = {}, order = [];
+    years.forEach(y => titles[y].players.forEach(([id, n, pos]) => {
+      if (!seen[id]) { seen[id] = []; order.push(id); }
+      if (!seen[id].some(s => s[0] === +y)) seen[id].push([+y, titles[y].owner]);
+      names[id] = [n, pos];
+    }));
+    const repeat = order.filter(k => seen[k].length >= 2).map(k => ({name: names[k][0], pos: names[k][1], years: seen[k]}))
+      .sort((a, b) => (b.years.length - a.years.length) || (a.years[0][0] - b.years[0][0]) || pyCmp(a.name, b.name));
+    H.titles = {seasons: years.map(Number), champions: {}, repeat, rosters: {}};
+    years.forEach(y => {
+      H.titles.champions[y] = {owner: titles[y].owner, team: titles[y].team};
+      H.titles.rosters[y] = titles[y].players.map(p => [p[1], p[2]])
+        .sort((a, b) => ((HOF_POS_ORDER[a[1]] ?? 9) - (HOF_POS_ORDER[b[1]] ?? 9)) || pyCmp(a[0], b[0]));
+    });
+  }
+  // ---- starters
+  const tot = {}, seasons = B.starters.seasons.slice(), partial = [];
+  Object.entries(B.starters.players).forEach(([id, p]) => { tot[id] = {name: p[0], pos: p[1], w: p[2], l: p[3], t: p[4], by: Object.assign({}, p[5])}; });
+  Object.keys(live).sort((a, b) => a - b).forEach(y => {
+    const s = live[y], mps = Object.keys(s.weeks || {});
+    if (!mps.some(mp => s.weeks[mp].length)) return;
+    seasons.push(+y); if (!s.complete) partial.push(+y);
+    // fold per-season first (same order as tools/starter_wins.py), then into the totals
+    const ps = {}, porder = [];
+    mps.sort((a, b) => a - b).forEach(mp => s.weeks[mp].forEach(([id, n, pos, res, owner]) => {
+      if (!ps[id]) { ps[id] = {name: n, pos, w: 0, l: 0, t: 0, by: {}}; porder.push(id); }
+      ps[id][res]++; if (res === 'w') ps[id].by[owner] = (ps[id].by[owner] || 0) + 1;
+    }));
+    porder.forEach(id => {
+      const p = ps[id], t = tot[id] = tot[id] || {name: p.name, pos: p.pos, w: 0, l: 0, t: 0, by: {}};
+      t.name = p.name; t.pos = p.pos; t.w += p.w; t.l += p.l; t.t += p.t;
+      Object.entries(p.by).forEach(([o, n]) => { t.by[o] = (t.by[o] || 0) + n; });
+    });
+  });
+  if (seasons.length) {
+    const all = Object.values(tot);
+    const row = t => ({name: t.name, pos: t.pos, w: t.w, l: t.l, t: t.t,
+      by: Object.entries(t.by).map((e, i) => [e[0], e[1], i]).sort((a, b) => (b[1] - a[1]) || (a[2] - b[2])).slice(0, 3).map(e => [e[0], e[1]])});
+    const minStarts = seasons.length >= 6 ? 40 : 25;
+    const n = t => t.w + t.l + t.t, pct = t => (t.w + 0.5 * t.t) / n(t);
+    const qual = all.filter(t => n(t) >= minStarts);
+    H.starters = {seasons, partial, minStarts,
+      most: all.slice().sort((a, b) => (b.w - a.w) || (a.l - b.l) || pyCmp(a.name, b.name)).slice(0, 25).map(row),
+      best: qual.slice().sort((a, b) => (pct(b) - pct(a)) || (b.w - a.w)).slice(0, 10).map(row),
+      worst: qual.slice().sort((a, b) => (pct(a) - pct(b)) || (a.w - b.w)).slice(0, 10).map(row)};
+  }
+  return H;
+}
+
+let _hofYear = null;
+function renderHallOfFame(H, status) {
   const root = document.getElementById('hof-root');
   if (!root) return;
-  if (typeof HALL_OF_FAME === 'undefined' || (!HALL_OF_FAME.titles && !HALL_OF_FAME.starters)) {
-    root.innerHTML = '<p class="history-note">No Hall of Fame data yet. Run tools/champion_rosters.py and tools/starter_wins.py, then deploy hallOfFame.js.</p>';
-    return;
-  }
-  const H = HALL_OF_FAME, T = H.titles, S = H.starters;
+  const T = H.titles, S = H.starters;
+  if (!T && !S) { root.innerHTML = '<p class="history-note">No Hall of Fame data yet.</p>'; return; }
   const first = o => String(o).split(' & ').map(n => n.split(' ')[0]).join(' & ');
   const span = ys => ys.length ? (ys[0] === ys[ys.length - 1] ? ys[0] : `${ys[0]}–${ys[ys.length - 1]}`) : '';
   const rec = r => `${r.w}-${r.l}${r.t ? '-' + r.t : ''}`;
@@ -156,7 +309,8 @@ function buildHallOfFame() {
   const table = (head, rows) => `<div class="alltime-wrap"><table class="alltime-table"><thead><tr>${
     head.map(h => `<th class="${h.num ? 'num' : ''} ${h.opt ? 'fun-opt' : ''}">${h.t}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   const card = (title, body) => `<div class="fun-card"><div class="section-subtitle">${title}</div>${body}</div>`;
-  let html = `<p class="history-note" style="margin-top:0">The NFL players behind MSUFFL's best teams.${T ? ` Title rosters ${span(T.seasons)}.` : ''}${S ? ` Starting-lineup results ${span(S.seasons)}${S.partial.length ? ` (${S.partial.join(', ')} so far)` : ''}.` : ''}</p>`;
+  let html = `<p class="history-note" style="margin-top:0">The NFL players behind MSUFFL's best teams.${T ? ` Title rosters ${span(T.seasons)}.` : ''}${S ? ` Starting-lineup results ${span(S.seasons)}${S.partial.length ? ` (${S.partial.join(', ')} so far)` : ''}.` : ''}
+    <span id="hof-status" class="hof-status">${status || ''}</span></p>`;
 
   if (T) {
     const top = T.repeat.filter(r => r.years.length >= 3), twos = T.repeat.filter(r => r.years.length === 2);
@@ -168,8 +322,9 @@ function buildHallOfFame() {
         twos.map(r => `${escHtml(r.name)} (${r.years.map(([y, o]) => `${y} ${escHtml(first(o))}`).join(', ')})`).join(' · ')}</p></details>` : '')
       : '<p class="history-note">No player has been on more than one title roster.</p>')}</div>`;
     const yrs = T.seasons.slice().sort((a, b) => b - a);
+    if (_hofYear == null || !T.rosters[_hofYear]) _hofYear = yrs[0];
     html += `<div class="section-subtitle" style="margin-top:26px">📜 Title rosters</div>
-      <div class="year-tabs" id="hof-years">${yrs.map((y, i) => `<button class="year-tab ${i ? '' : 'active'}" data-year="${y}">${y}</button>`).join('')}</div>
+      <div class="year-tabs" id="hof-years">${yrs.map(y => `<button class="year-tab ${y === +_hofYear ? 'active' : ''}" data-year="${y}">${y}</button>`).join('')}</div>
       <div id="hof-roster"></div>`;
   }
   if (S) {
@@ -188,6 +343,7 @@ function buildHallOfFame() {
 
   if (T) {
     const showYear = y => {
+      _hofYear = +y;
       root.querySelectorAll('#hof-years .year-tab').forEach(b => b.classList.toggle('active', b.dataset.year === String(y)));
       const c = T.champions[y], ps = T.rosters[y] || [];
       const groups = {}; ps.forEach(([n, p]) => (groups[p || 'Other'] = groups[p || 'Other'] || []).push(n));
@@ -197,6 +353,44 @@ function buildHallOfFame() {
           const hit = T.repeat.find(r => r.name === n); return hit ? `<b title="${hit.years.length} title rosters">${escHtml(n)} ×${hit.years.length}</b>` : escHtml(n); }).join(', ')}</div>`).join('')}</div>`;
     };
     root.querySelector('#hof-years').addEventListener('click', e => { const b = e.target.closest('.year-tab'); if (b) showYear(b.dataset.year); });
-    showYear(Math.max(...T.seasons));
+    showYear(_hofYear);
   }
 }
+
+let _hofLoading = null, _hofLastFetch = 0;
+function buildHallOfFame() {
+  const root = document.getElementById('hof-root');
+  if (!root) return;
+  if (typeof HALL_OF_FAME === 'undefined' || !HALL_OF_FAME.starters) {
+    root.innerHTML = '<p class="history-note">No Hall of Fame data yet. Run tools/champion_rosters.py and tools/starter_wins.py, then deploy hallOfFame.js.</p>';
+    return;
+  }
+  const B = HALL_OF_FAME;
+  renderHallOfFame(hofCompute(B, HOF_LIVE.cached(B)), Object.keys(HOF_LIVE.cached(B)).length ? 'Checking ESPN for the latest week…' : '');
+  refreshHallOfFameLive();
+}
+
+// Pull the live season(s) from ESPN. Runs on page load and again whenever the tab is opened (at most once a minute).
+function refreshHallOfFameLive() {
+  if (typeof HALL_OF_FAME === 'undefined' || typeof fetch !== 'function') return;
+  if (_hofLoading || Date.now() - _hofLastFetch < 60000) return;
+  const B = HALL_OF_FAME, cur = HOF_LIVE.currentSeason();
+  const baseMax = Math.max(0, ...B.starters.seasons, ...Object.keys(B.titles).map(Number));
+  if (baseMax >= cur) return;     // nothing newer than the baked-in data
+  const setStatus = t => { const el = document.getElementById('hof-status'); if (el) el.textContent = t; };
+  setStatus('Checking ESPN for the latest week…');
+  _hofLoading = HOF_LIVE.fetchLive(B).then(live => {
+    _hofLastFetch = Date.now();
+    const when = new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+    renderHallOfFame(hofCompute(B, live), `Live from ESPN · updated ${when}.`);
+  }).catch(e => {
+    console.warn('Hall of Fame live update failed:', e);
+    setStatus(`Couldn't reach ESPN just now, so ${cur} may be missing its latest games.`);
+  }).finally(() => { _hofLoading = null; });
+}
+
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('.history-section-tab[data-section="hof"]')) refreshHallOfFameLive();
+});
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {hofCompute, HOF_LIVE};

@@ -3,13 +3,16 @@
 Builds hallOfFame.js (League History > Hall of Fame) from:
   Data/champion_rosters.json   (tools/champion_rosters.py)
   Data/starter_wins.json       (tools/starter_wins.py)
-Both scripts call this when they finish; run it on its own to rebuild:
+
+Only FINISHED seasons go in the file. The page (funStats.js) pulls any newer season
+live from ESPN in the visitor's browser and adds it on top, so the Hall of Fame stays
+current without re-running anything. Re-run this (or either script above) after a
+season ends if you want that season baked in; it's optional.
     python3 tools/hall_of_fame.py
 """
-import collections, datetime, json, os
+import datetime, json, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-POS_ORDER = {'QB': 0, 'RB': 1, 'WR': 2, 'TE': 3, 'K': 4, 'D/ST': 5}
 
 
 def _load(name):
@@ -19,58 +22,45 @@ def _load(name):
 
 def build(root=ROOT, quiet=False):
     C, S = _load('champion_rosters.json'), _load('starter_wins.json')
-    out = {'generatedAt': datetime.datetime.now().astimezone().strftime('%b %-d, %Y')}
+    owners_all = {}
+    op = os.path.join(root, 'tools', 'owners.json')
+    if os.path.exists(op):
+        owners_all = json.load(open(op))
 
-    if C:
-        years = sorted(C, key=int)
-        seen = collections.defaultdict(list); names = {}
-        for y in years:
-            for p in C[y]['players']:
-                k = str(p['id'] if p.get('id') is not None else p['name'])
-                if y not in [s[0] for s in seen[k]]:
-                    seen[k].append([int(y), C[y]['owner']])
-                names[k] = (p['name'], p.get('pos', ''))
-        repeat = sorted(([names[k][0], names[k][1], v] for k, v in seen.items() if len(v) >= 2),
-                        key=lambda r: (-len(r[2]), r[2][0][0], r[0]))
-        out['titles'] = {
-            'seasons': [int(y) for y in years],
-            'champions': {y: {'owner': C[y]['owner'], 'team': C[y]['team']} for y in years},
-            'repeat': [{'name': n, 'pos': pos, 'years': ys} for n, pos, ys in repeat],
-            'rosters': {y: sorted([[p['name'], p.get('pos', '')] for p in C[y]['players']],
-                                  key=lambda x: (POS_ORDER.get(x[1], 9), x[0])) for y in years},
-        }
+    titles = {y: {'owner': r['owner'], 'team': r['team'],
+                  'players': [[str(p['id'] if p.get('id') is not None else p['name']), p['name'], p.get('pos', '')]
+                              for p in r['players']]}
+              for y, r in sorted(C.items(), key=lambda kv: int(kv[0]))}
 
-    if S:
-        years = sorted(S, key=int)
-        tot = collections.defaultdict(lambda: {'w': 0, 'l': 0, 't': 0, 'name': '', 'pos': '', 'by': collections.Counter()})
-        for y in years:
-            for pid, p in S[y]['players'].items():
-                t = tot[pid]; t['name'], t['pos'] = p['name'], p['pos']
-                for k in 'wlt':
-                    t[k] += p[k]
-                t['by'].update(p.get('by', {}))
-        row = lambda t: {'name': t['name'], 'pos': t['pos'], 'w': t['w'], 'l': t['l'], 't': t['t'],
-                         'by': t['by'].most_common(3)}
-        min_starts = 40 if len(years) >= 6 else 25
-        qual = [t for t in tot.values() if t['w'] + t['l'] + t['t'] >= min_starts]
-        pct = lambda t: (t['w'] + 0.5 * t['t']) / (t['w'] + t['l'] + t['t'])
-        out['starters'] = {
-            'seasons': [int(y) for y in years],
-            'partial': [int(y) for y in years if not S[y].get('complete')],
-            'minStarts': min_starts,
-            'most': [row(t) for t in sorted(tot.values(), key=lambda t: (-t['w'], t['l'], t['name']))[:25]],
-            'best': [row(t) for t in sorted(qual, key=lambda t: (-pct(t), -t['w']))[:10]],
-            'worst': [row(t) for t in sorted(qual, key=lambda t: (pct(t), t['w']))[:10]],
-        }
+    done = [y for y in sorted(S, key=int) if S[y].get('complete')]
+    players = {}
+    for y in done:                       # same accumulation order as before
+        for pid, p in S[y]['players'].items():
+            t = players.setdefault(pid, [p['name'], p['pos'], 0, 0, 0, {}])
+            t[0], t[1] = p['name'], p['pos']
+            t[2] += p['w']; t[3] += p['l']; t[4] += p['t']
+            for o, n in p.get('by', {}).items():
+                t[5][o] = t[5].get(o, 0) + n
+
+    last_base = max([int(y) for y in done] + [int(y) for y in titles] + [0])
+    owners = {}
+    for y, m in owners_all.items():      # owner names for seasons the page may fetch live
+        if y.isdigit() and isinstance(m, dict) and int(y) >= last_base:
+            owners[y] = {tid: ' & '.join([o.get('owner', '?')] + o.get('coOwners', [])) for tid, o in m.items()}
+
+    out = {'generatedAt': datetime.datetime.now().astimezone().strftime('%b %-d, %Y'),
+           'titles': titles,
+           'starters': {'seasons': [int(y) for y in done], 'players': players},
+           'owners': owners}
 
     path = os.path.join(root, 'hallOfFame.js')
     with open(path + '.tmp', 'w') as f:
-        f.write('// GENERATED by tools/hall_of_fame.py from Data/champion_rosters.json and Data/starter_wins.json.\n')
-        f.write('// Rebuild with tools/champion_rosters.py, tools/starter_wins.py or tools/hall_of_fame.py.\n')
+        f.write('// GENERATED by tools/hall_of_fame.py: finished seasons only. The page adds newer seasons live from ESPN.\n')
         f.write('const HALL_OF_FAME = ' + json.dumps(out, separators=(',', ':')) + ';\n')
     os.replace(path + '.tmp', path)
     if not quiet:
-        print(f'Wrote hallOfFame.js (title rosters: {len(C)} seasons, starter results: {len(S)} seasons). Deploy it with the site.')
+        print(f'Wrote hallOfFame.js (title rosters {len(titles)} seasons, starter results {len(done)} finished seasons; '
+              f'newer seasons load live on the page).')
     return out
 
 

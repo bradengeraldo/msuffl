@@ -441,6 +441,22 @@ def summarize_bench(bench_raw, seasons):
             'costly': sorted([w for w in weeks_out if w['cost']], key=lambda r: -r['left'])[:10]}
 
 
+def make_base(seasons, games, playoffs, bench_raw, owners):
+    """historyBase.json: finished seasons, already built. The site loads it and adds the
+    current season live from ESPN (same structure as makeBase() in historySync.js)."""
+    done = []
+    for y in sorted(seasons):
+        if not seasons[y]['complete']:
+            break
+        done.append(y)
+    max_year = done[-1] if done else 0
+    later = [y for y in sorted(seasons) if y > max_year]
+    pick = lambda o, ys: {str(y): o[y] for y in ys if y in o}
+    return {'maxYear': max_year, 'seasons': pick(seasons, done), 'games': pick(games, done),
+            'playoffs': pick(playoffs, done), 'bench': pick(bench_raw, done), 'benchSeed': pick(bench_raw, later),
+            'owners': {y: m for y, m in owners.items() if y.isdigit() and int(y) >= max_year and isinstance(m, dict)}}
+
+
 def bump_cache_buster():
     """Point index.html at the new historyData.js (?v= = content fingerprint), so browsers
     re-download it after a sync instead of showing cached stats."""
@@ -538,6 +554,9 @@ def main():
         f.write(f'const HISTORY_SYNCED_AT = {json.dumps(stamp)};\n')
         f.write('const HISTORY_DATA = ' + json.dumps(hist, separators=(',', ':')) + ';\n')
         f.write('const FUN_STATS = ' + json.dumps(fun, separators=(',', ':')) + ';\n')
+    with open(os.path.join(ROOT, 'historyBase.json') + '.tmp', 'w') as f:
+        json.dump(make_base(seasons, games, playoffs, bench_raw, owners), f, separators=(',', ':'))
+    os.replace(os.path.join(ROOT, 'historyBase.json') + '.tmp', os.path.join(ROOT, 'historyBase.json'))
     bump_cache_buster()
     print(f'Wrote historyData.js: {len(hist["years"])} seasons, '
           f'{sum(len(g) for g in games.values())} regular-season games'

@@ -31,6 +31,7 @@
   const isNum = v => /^\d+$/.test(String(v));
   const bump = v => v + Math.max(4, Math.floor(v * 0.2 + 0.5));
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const TX_KEY = 'msuffl_roster_tx_v1';
   const getJSON = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`ESPN ${r.status}`); return r.json(); };
 
   // ---------------------------------------------------------------- compute
@@ -44,8 +45,20 @@
 
     // Transactions: one request per scoring period (ESPN only returns a period at a time).
     const txById = {};
+    // Periods two or more behind the current one don't change any more: keep a trimmed copy
+    // in this browser so a repeat visit only asks ESPN for the last couple of periods.
     const periods = [...Array(curPeriod + 2).keys()];
-    const pages = await Promise.all(periods.map(sp => getJSON(API(year) + '?view=mTransactions2&scoringPeriodId=' + sp).catch(() => ({}))));
+    const txCache = (() => { try { return JSON.parse(localStorage.getItem(TX_KEY)) || {}; } catch (e) { return {}; } })();
+    const trim = j => ({transactions: (j.transactions || []).map(t => ({id: t.id, status: t.status, type: t.type, processDate: t.processDate,
+      proposedDate: t.proposedDate, bidAmount: t.bidAmount, scoringPeriodId: t.scoringPeriodId,
+      items: (t.items || []).map(it => ({type: it.type, playerId: it.playerId, toTeamId: it.toTeamId}))}))});
+    const pages = await Promise.all(periods.map(async sp => {
+      const k = year + ':' + sp;
+      if (txCache[k] && sp <= curPeriod - 2) return txCache[k];
+      try { const j = trim(await getJSON(API(year) + '?view=mTransactions2&scoringPeriodId=' + sp)); if (sp <= curPeriod - 2) txCache[k] = j; return j; }
+      catch (e) { return {}; }
+    }));
+    try { localStorage.setItem(TX_KEY, JSON.stringify(txCache)); } catch (e) { /* full or private */ }
     pages.forEach(j => (j.transactions || []).forEach(t => { txById[t.id] = t; }));
     const adds = {};   // playerId -> latest executed pickup
     Object.values(txById).forEach(t => {
@@ -241,5 +254,39 @@
     (list || page).insertBefore(bar, (list || page).firstChild);
     bar.querySelector('#rs-open').addEventListener('click', open);
   };
-  window.RosterSync = {compute, open, save, preview, _rules: {bump, norm}};
+  // ---------------------------------------------------------------- live rosters for every visitor
+  // On each visit the same rules as the Sync button run against ESPN, and the result is SHOWN
+  // (Rosters, Home, Trade Analyzer, keeper scenarios). It is never saved: keepers, budgets and
+  // the live draft keep reading the saved LEAGUE_DATA.rosters, and a logged-in commissioner
+  // sees the saved rosters so edits and the Sync button work as before. The rules are written
+  // for the 2026 season; a newer season keeps showing the saved rosters until they're updated.
+  const RULES_SEASON = '2026';
+  let liveRun = null;
+  function startLive() {
+    if (liveRun) return liveRun;
+    liveRun = (async () => {
+      const D = window.LEAGUE_DATA || LEAGUE_DATA;
+      const year = String((D.auctionDrafts && Object.keys(D.auctionDrafts).sort().pop()) || '');
+      if (year !== RULES_SEASON) return {skipped: `roster rules are for ${RULES_SEASON}, site season is ${year}`};
+      const P = await compute(year);
+      window.LIVE_ROSTERS = P.rosters;
+      window.LIVE_ROSTERS_AT = new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+      window.LIVE_ROSTERS_PERIOD = P.throughPeriod;
+      redraw();
+      return {teams: Object.keys(P.rosters).length, issues: P.issues};
+    })().catch(e => { console.warn('Live rosters failed; showing the saved rosters.', e); return {error: String(e)}; });
+    return liveRun;
+  }
+  function redraw() {
+    const isComm = !!(window.commMode && window.commMode.isUnlocked && window.commMode.isUnlocked());
+    const note = document.getElementById('rosters-live-note');
+    if (note) note.textContent = window.LIVE_ROSTERS && !isComm
+      ? `Live from ESPN · updated ${window.LIVE_ROSTERS_AT}`
+      : window.LIVE_ROSTERS && isComm ? 'Commissioner view: saved rosters (use ⟳ Sync from ESPN to save the live ones)' : '';
+    try { if (typeof buildRosters === 'function') buildRosters(); } catch (e) { console.warn(e); }
+    try { if (typeof buildHome === 'function') buildHome(); } catch (e) { /* non-fatal */ }
+    try { if (typeof window.refreshRosterViews === 'function') window.refreshRosterViews(); } catch (e) { /* non-fatal */ }
+  }
+
+  window.RosterSync = {compute, open, save, preview, startLive, redraw, _rules: {bump, norm}};
 })();
