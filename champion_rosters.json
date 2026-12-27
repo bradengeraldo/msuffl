@@ -1,0 +1,1362 @@
+{
+ "2023": {
+  "team": "Two Wilsons one Kupp",
+  "owner": "Blake Keaton",
+  "week": 17,
+  "players": [
+   {
+    "id": 4373626,
+    "name": "Tyler Allgeier",
+    "pos": "RB"
+   },
+   {
+    "id": 4361529,
+    "name": "Isiah Pacheco",
+    "pos": "RB"
+   },
+   {
+    "id": 4569987,
+    "name": "Jaylen Warren",
+    "pos": "RB"
+   },
+   {
+    "id": 4360310,
+    "name": "Trevor Lawrence",
+    "pos": "QB"
+   },
+   {
+    "id": 4569618,
+    "name": "Garrett Wilson",
+    "pos": "WR"
+   },
+   {
+    "id": 3918298,
+    "name": "Josh Allen",
+    "pos": "QB"
+   },
+   {
+    "id": 4241389,
+    "name": "CeeDee Lamb",
+    "pos": "WR"
+   },
+   {
+    "id": 3040151,
+    "name": "George Kittle",
+    "pos": "TE"
+   },
+   {
+    "id": 4362249,
+    "name": "Jayden Reed",
+    "pos": "WR"
+   },
+   {
+    "id": -16005,
+    "name": "Browns D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 2977187,
+    "name": "Cooper Kupp",
+    "pos": "WR"
+   },
+   {
+    "id": 4697815,
+    "name": "Rachaad White",
+    "pos": "RB"
+   },
+   {
+    "id": 3953687,
+    "name": "Brandon Aubrey",
+    "pos": "K"
+   },
+   {
+    "id": 4430737,
+    "name": "Kyren Williams",
+    "pos": "RB"
+   },
+   {
+    "id": 4360248,
+    "name": "Kyle Pitts",
+    "pos": "TE"
+   },
+   {
+    "id": 4361777,
+    "name": "Zamir White",
+    "pos": "RB"
+   },
+   {
+    "id": 4242214,
+    "name": "Clyde Edwards-Helaire",
+    "pos": "RB"
+   }
+  ]
+ },
+ "2024": {
+  "team": "The Benchwarmers",
+  "owner": "Casey Smith",
+  "week": 17,
+  "players": [
+   {
+    "id": 3929630,
+    "name": "Saquon Barkley",
+    "pos": "RB"
+   },
+   {
+    "id": 3126486,
+    "name": "Deebo Samuel Sr.",
+    "pos": "WR"
+   },
+   {
+    "id": 4241985,
+    "name": "J.K. Dobbins",
+    "pos": "RB"
+   },
+   {
+    "id": 4426502,
+    "name": "Drake London",
+    "pos": "WR"
+   },
+   {
+    "id": 4429084,
+    "name": "Anthony Richardson",
+    "pos": "QB"
+   },
+   {
+    "id": 4385690,
+    "name": "Dalton Kincaid",
+    "pos": "TE"
+   },
+   {
+    "id": 4429205,
+    "name": "Jordan Addison",
+    "pos": "WR"
+   },
+   {
+    "id": 4362238,
+    "name": "Chase Brown",
+    "pos": "RB"
+   },
+   {
+    "id": 4038815,
+    "name": "Rico Dowdle",
+    "pos": "RB"
+   },
+   {
+    "id": 4432708,
+    "name": "Marvin Harrison Jr.",
+    "pos": "WR"
+   },
+   {
+    "id": 4431299,
+    "name": "Rome Odunze",
+    "pos": "WR"
+   },
+   {
+    "id": 4432773,
+    "name": "Brian Thomas Jr.",
+    "pos": "WR"
+   },
+   {
+    "id": -16021,
+    "name": "Eagles D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 3150744,
+    "name": "Chase McLaughlin",
+    "pos": "K"
+   },
+   {
+    "id": 3052587,
+    "name": "Baker Mayfield",
+    "pos": "QB"
+   },
+   {
+    "id": 4599739,
+    "name": "Kendre Miller",
+    "pos": "RB"
+   },
+   {
+    "id": 4360635,
+    "name": "Chig Okonkwo",
+    "pos": "TE"
+   }
+  ]
+ },
+ "2025": {
+  "team": "There's a YOU Sheriff in Town",
+  "owner": "Bob Willen",
+  "week": 17,
+  "players": [
+   {
+    "id": 4035538,
+    "name": "David Montgomery",
+    "pos": "RB"
+   },
+   {
+    "id": 4361579,
+    "name": "Javonte Williams",
+    "pos": "RB"
+   },
+   {
+    "id": 4259545,
+    "name": "D'Andre Swift",
+    "pos": "RB"
+   },
+   {
+    "id": 3916387,
+    "name": "Lamar Jackson",
+    "pos": "QB"
+   },
+   {
+    "id": 4258173,
+    "name": "Nico Collins",
+    "pos": "WR"
+   },
+   {
+    "id": 4426515,
+    "name": "Puka Nacua",
+    "pos": "WR"
+   },
+   {
+    "id": 4430807,
+    "name": "Bijan Robinson",
+    "pos": "RB"
+   },
+   {
+    "id": 4035687,
+    "name": "Michael Pittman Jr.",
+    "pos": "WR"
+   },
+   {
+    "id": 4429275,
+    "name": "Trey Benson",
+    "pos": "RB"
+   },
+   {
+    "id": 4362081,
+    "name": "Cameron Dicker",
+    "pos": "K"
+   },
+   {
+    "id": 4595342,
+    "name": "Oronde Gadsden",
+    "pos": "TE"
+   },
+   {
+    "id": 3043078,
+    "name": "Derrick Henry",
+    "pos": "RB"
+   },
+   {
+    "id": 4429022,
+    "name": "Kayshon Boutte",
+    "pos": "WR"
+   },
+   {
+    "id": 3929645,
+    "name": "Juwan Johnson",
+    "pos": "TE"
+   },
+   {
+    "id": 4242557,
+    "name": "Colby Parkinson",
+    "pos": "TE"
+   },
+   {
+    "id": 3912547,
+    "name": "Sam Darnold",
+    "pos": "QB"
+   },
+   {
+    "id": -16008,
+    "name": "Lions D/ST",
+    "pos": "D/ST"
+   }
+  ]
+ },
+ "2011": {
+  "team": "Its on like Ndamukong",
+  "owner": "Brad White",
+  "week": 17,
+  "players": [
+   {
+    "id": 10452,
+    "name": "Adrian Peterson",
+    "pos": "RB"
+   },
+   {
+    "id": 10447,
+    "name": "Calvin Johnson",
+    "pos": "WR"
+   },
+   {
+    "id": 11461,
+    "name": "Peyton Hillis",
+    "pos": "RB"
+   },
+   {
+    "id": 10693,
+    "name": "Ahmad Bradshaw",
+    "pos": "RB"
+   },
+   {
+    "id": 5941,
+    "name": "Wes Welker",
+    "pos": "WR"
+   },
+   {
+    "id": 13229,
+    "name": "Rob Gronkowski",
+    "pos": "TE"
+   },
+   {
+    "id": 139,
+    "name": "John Kasay",
+    "pos": "K"
+   },
+   {
+    "id": 11252,
+    "name": "Joe Flacco",
+    "pos": "QB"
+   },
+   {
+    "id": 12497,
+    "name": "Arian Foster",
+    "pos": "RB"
+   },
+   {
+    "id": 10585,
+    "name": "Steve Breaston",
+    "pos": "WR"
+   },
+   {
+    "id": 4481,
+    "name": "Willis McGahee",
+    "pos": "RB"
+   },
+   {
+    "id": 11298,
+    "name": "Kevin Smith",
+    "pos": "RB"
+   },
+   {
+    "id": 13934,
+    "name": "Antonio Brown",
+    "pos": "WR"
+   },
+   {
+    "id": -16025,
+    "name": "49ers D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 12488,
+    "name": "Kahlil Bell",
+    "pos": "RB"
+   },
+   {
+    "id": 11443,
+    "name": "Matt Flynn",
+    "pos": "QB"
+   }
+  ]
+ },
+ "2012": {
+  "team": "Show Me Your TDs",
+  "owner": "Braden Geraldo",
+  "week": 17,
+  "players": [
+   {
+    "id": 10447,
+    "name": "Calvin Johnson",
+    "pos": "WR"
+   },
+   {
+    "id": 11307,
+    "name": "Jamaal Charles",
+    "pos": "RB"
+   },
+   {
+    "id": 9588,
+    "name": "Reggie Bush",
+    "pos": "RB"
+   },
+   {
+    "id": 9838,
+    "name": "Marques Colston",
+    "pos": "WR"
+   },
+   {
+    "id": 11237,
+    "name": "Matt Ryan",
+    "pos": "QB"
+   },
+   {
+    "id": 8475,
+    "name": "Vincent Jackson",
+    "pos": "WR"
+   },
+   {
+    "id": 13228,
+    "name": "Jermaine Gresham",
+    "pos": "TE"
+   },
+   {
+    "id": 14052,
+    "name": "Mikel Leshoure",
+    "pos": "RB"
+   },
+   {
+    "id": 4333,
+    "name": "Matt Bryant",
+    "pos": "K"
+   },
+   {
+    "id": -16007,
+    "name": "Broncos D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 12483,
+    "name": "Matthew Stafford",
+    "pos": "QB"
+   },
+   {
+    "id": 13489,
+    "name": "Mike Williams",
+    "pos": "WR"
+   },
+   {
+    "id": 14884,
+    "name": "Trent Richardson",
+    "pos": "RB"
+   },
+   {
+    "id": 14028,
+    "name": "Stevan Ridley",
+    "pos": "RB"
+   },
+   {
+    "id": 2549,
+    "name": "Michael Vick",
+    "pos": "QB"
+   },
+   {
+    "id": 8544,
+    "name": "Darren Sproles",
+    "pos": "RB"
+   }
+  ]
+ },
+ "2013": {
+  "team": "Show Me Your TDs",
+  "owner": "Braden Geraldo",
+  "week": 17,
+  "players": [
+   {
+    "id": 10447,
+    "name": "Calvin Johnson",
+    "pos": "WR"
+   },
+   {
+    "id": 8479,
+    "name": "Frank Gore",
+    "pos": "RB"
+   },
+   {
+    "id": 11278,
+    "name": "Matt Forte",
+    "pos": "RB"
+   },
+   {
+    "id": 9588,
+    "name": "Reggie Bush",
+    "pos": "RB"
+   },
+   {
+    "id": 5528,
+    "name": "Larry Fitzgerald",
+    "pos": "WR"
+   },
+   {
+    "id": 15705,
+    "name": "Josh Gordon",
+    "pos": "WR"
+   },
+   {
+    "id": 14017,
+    "name": "Shane Vereen",
+    "pos": "RB"
+   },
+   {
+    "id": 14912,
+    "name": "Alshon Jeffery",
+    "pos": "WR"
+   },
+   {
+    "id": 13232,
+    "name": "Jimmy Graham",
+    "pos": "TE"
+   },
+   {
+    "id": 14877,
+    "name": "Nick Foles",
+    "pos": "QB"
+   },
+   {
+    "id": 12563,
+    "name": "Michael Crabtree",
+    "pos": "WR"
+   },
+   {
+    "id": -16015,
+    "name": "Dolphins D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 12503,
+    "name": "Rashad Jennings",
+    "pos": "RB"
+   },
+   {
+    "id": 3504,
+    "name": "Shayne Graham",
+    "pos": "K"
+   },
+   {
+    "id": 15832,
+    "name": "Knile Davis",
+    "pos": "RB"
+   },
+   {
+    "id": -16018,
+    "name": "Saints D/ST",
+    "pos": "D/ST"
+   }
+  ]
+ },
+ "2014": {
+  "team": "Its on like Ndamukong",
+  "owner": "Brad White",
+  "week": 17,
+  "players": [
+   {
+    "id": 12497,
+    "name": "Arian Foster",
+    "pos": "RB"
+   },
+   {
+    "id": 14885,
+    "name": "Doug Martin",
+    "pos": "RB"
+   },
+   {
+    "id": 14053,
+    "name": "Randall Cobb",
+    "pos": "WR"
+   },
+   {
+    "id": 2580,
+    "name": "Drew Brees",
+    "pos": "QB"
+   },
+   {
+    "id": 13536,
+    "name": "Joique Bell",
+    "pos": "RB"
+   },
+   {
+    "id": 13295,
+    "name": "Emmanuel Sanders",
+    "pos": "WR"
+   },
+   {
+    "id": 14881,
+    "name": "Russell Wilson",
+    "pos": "QB"
+   },
+   {
+    "id": 13587,
+    "name": "Chris Ivory",
+    "pos": "RB"
+   },
+   {
+    "id": 1097,
+    "name": "Adam Vinatieri",
+    "pos": "K"
+   },
+   {
+    "id": 4512,
+    "name": "Anquan Boldin",
+    "pos": "WR"
+   },
+   {
+    "id": 15795,
+    "name": "DeAndre Hopkins",
+    "pos": "WR"
+   },
+   {
+    "id": 4527,
+    "name": "Jason Witten",
+    "pos": "TE"
+   },
+   {
+    "id": -16015,
+    "name": "Dolphins D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 15707,
+    "name": "Larry Donnell",
+    "pos": "TE"
+   },
+   {
+    "id": 16921,
+    "name": "Alfred Blue",
+    "pos": "RB"
+   },
+   {
+    "id": -16033,
+    "name": "Ravens D/ST",
+    "pos": "D/ST"
+   }
+  ]
+ },
+ "2015": {
+  "team": "Ray Rice Elevator Co.",
+  "owner": "Casey Smith",
+  "week": 16,
+  "players": [
+   {
+    "id": 13982,
+    "name": "Julio Jones",
+    "pos": "WR"
+   },
+   {
+    "id": 13587,
+    "name": "Chris Ivory",
+    "pos": "RB"
+   },
+   {
+    "id": 2976516,
+    "name": "T.J. Yeldon",
+    "pos": "RB"
+   },
+   {
+    "id": 14885,
+    "name": "Doug Martin",
+    "pos": "RB"
+   },
+   {
+    "id": 2972460,
+    "name": "Breshad Perriman",
+    "pos": "WR"
+   },
+   {
+    "id": 9704,
+    "name": "Stephen Gostkowski",
+    "pos": "K"
+   },
+   {
+    "id": 2508176,
+    "name": "David Johnson",
+    "pos": "RB"
+   },
+   {
+    "id": 5526,
+    "name": "Eli Manning",
+    "pos": "QB"
+   },
+   {
+    "id": 15860,
+    "name": "Jordan Reed",
+    "pos": "TE"
+   },
+   {
+    "id": 11364,
+    "name": "Gary Barnidge",
+    "pos": "TE"
+   },
+   {
+    "id": 10453,
+    "name": "Ted Ginn Jr.",
+    "pos": "WR"
+   },
+   {
+    "id": 14012,
+    "name": "Andy Dalton",
+    "pos": "QB"
+   },
+   {
+    "id": 16733,
+    "name": "Odell Beckham Jr.",
+    "pos": "WR"
+   },
+   {
+    "id": 15893,
+    "name": "Andre Ellington",
+    "pos": "RB"
+   },
+   {
+    "id": 14880,
+    "name": "Kirk Cousins",
+    "pos": "QB"
+   },
+   {
+    "id": 2622,
+    "name": "Steve Smith Sr.",
+    "pos": "WR"
+   },
+   {
+    "id": 15835,
+    "name": "Zach Ertz",
+    "pos": "TE"
+   }
+  ]
+ },
+ "2016": {
+  "team": "The Ansah",
+  "owner": "Casey Smith",
+  "week": 16,
+  "players": [
+   {
+    "id": 16733,
+    "name": "Odell Beckham Jr.",
+    "pos": "WR"
+   },
+   {
+    "id": 13982,
+    "name": "Julio Jones",
+    "pos": "WR"
+   },
+   {
+    "id": 2508176,
+    "name": "David Johnson",
+    "pos": "RB"
+   },
+   {
+    "id": 11364,
+    "name": "Gary Barnidge",
+    "pos": "TE"
+   },
+   {
+    "id": 8439,
+    "name": "Aaron Rodgers",
+    "pos": "QB"
+   },
+   {
+    "id": 14005,
+    "name": "DeMarco Murray",
+    "pos": "RB"
+   },
+   {
+    "id": 13587,
+    "name": "Chris Ivory",
+    "pos": "RB"
+   },
+   {
+    "id": 15072,
+    "name": "Marvin Jones",
+    "pos": "WR"
+   },
+   {
+    "id": -16022,
+    "name": "Cardinals D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 9704,
+    "name": "Stephen Gostkowski",
+    "pos": "K"
+   },
+   {
+    "id": 14012,
+    "name": "Andy Dalton",
+    "pos": "QB"
+   },
+   {
+    "id": 14054,
+    "name": "Kyle Rudolph",
+    "pos": "TE"
+   },
+   {
+    "id": 3060022,
+    "name": "Jordan Howard",
+    "pos": "RB"
+   },
+   {
+    "id": 3043078,
+    "name": "Derrick Henry",
+    "pos": "RB"
+   },
+   {
+    "id": -16017,
+    "name": "Patriots D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 9613,
+    "name": "DeAngelo Williams",
+    "pos": "RB"
+   }
+  ]
+ },
+ "2017": {
+  "team": "The Mixon Administration",
+  "owner": "James Laethem",
+  "week": 16,
+  "players": [
+   {
+    "id": 5536,
+    "name": "Ben Roethlisberger",
+    "pos": "QB"
+   },
+   {
+    "id": 15795,
+    "name": "DeAndre Hopkins",
+    "pos": "WR"
+   },
+   {
+    "id": 15847,
+    "name": "Travis Kelce",
+    "pos": "TE"
+   },
+   {
+    "id": 2576434,
+    "name": "Melvin Gordon",
+    "pos": "RB"
+   },
+   {
+    "id": 3116385,
+    "name": "Joe Mixon",
+    "pos": "RB"
+   },
+   {
+    "id": 5528,
+    "name": "Larry Fitzgerald",
+    "pos": "WR"
+   },
+   {
+    "id": 15072,
+    "name": "Marvin Jones Jr.",
+    "pos": "WR"
+   },
+   {
+    "id": 3122840,
+    "name": "Deshaun Watson",
+    "pos": "QB"
+   },
+   {
+    "id": -16026,
+    "name": "Seahawks D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 2577253,
+    "name": "Javorius Allen",
+    "pos": "RB"
+   },
+   {
+    "id": 8416,
+    "name": "Alex Smith",
+    "pos": "QB"
+   },
+   {
+    "id": 15971,
+    "name": "Rex Burkhead",
+    "pos": "RB"
+   },
+   {
+    "id": 15826,
+    "name": "Giovani Bernard",
+    "pos": "RB"
+   },
+   {
+    "id": -16007,
+    "name": "Broncos D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": -16012,
+    "name": "Chiefs D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 14322,
+    "name": "Dan Bailey",
+    "pos": "K"
+   },
+   {
+    "id": 14993,
+    "name": "Greg Zuerlein",
+    "pos": "K"
+   }
+  ]
+ },
+ "2018": {
+  "team": "The Mixon Administration",
+  "owner": "James Laethem",
+  "week": 16,
+  "players": [
+   {
+    "id": 15795,
+    "name": "DeAndre Hopkins",
+    "pos": "WR"
+   },
+   {
+    "id": 2576434,
+    "name": "Melvin Gordon",
+    "pos": "RB"
+   },
+   {
+    "id": 15847,
+    "name": "Travis Kelce",
+    "pos": "TE"
+   },
+   {
+    "id": 3116385,
+    "name": "Joe Mixon",
+    "pos": "RB"
+   },
+   {
+    "id": 5528,
+    "name": "Larry Fitzgerald",
+    "pos": "WR"
+   },
+   {
+    "id": 15072,
+    "name": "Marvin Jones Jr.",
+    "pos": "WR"
+   },
+   {
+    "id": 3122840,
+    "name": "Deshaun Watson",
+    "pos": "QB"
+   },
+   {
+    "id": 5536,
+    "name": "Ben Roethlisberger",
+    "pos": "QB"
+   },
+   {
+    "id": 14993,
+    "name": "Greg Zuerlein",
+    "pos": "K"
+   },
+   {
+    "id": 3050487,
+    "name": "Anthony Miller",
+    "pos": "WR"
+   },
+   {
+    "id": 2577327,
+    "name": "Tyler Lockett",
+    "pos": "WR"
+   },
+   {
+    "id": 2587819,
+    "name": "Tyrell Williams",
+    "pos": "WR"
+   },
+   {
+    "id": 2576491,
+    "name": "Adam Humphries",
+    "pos": "WR"
+   },
+   {
+    "id": 14885,
+    "name": "Doug Martin",
+    "pos": "RB"
+   },
+   {
+    "id": 3059722,
+    "name": "Zay Jones",
+    "pos": "WR"
+   },
+   {
+    "id": -16017,
+    "name": "Patriots D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 3025433,
+    "name": "Mike Davis",
+    "pos": "RB"
+   }
+  ]
+ },
+ "2019": {
+  "team": "Show Me Your TDs",
+  "owner": "Braden Geraldo",
+  "week": 16,
+  "players": [
+   {
+    "id": 3116406,
+    "name": "Tyreek Hill",
+    "pos": "WR"
+   },
+   {
+    "id": 2976212,
+    "name": "Stefon Diggs",
+    "pos": "WR"
+   },
+   {
+    "id": 3042519,
+    "name": "Aaron Jones",
+    "pos": "RB"
+   },
+   {
+    "id": 15825,
+    "name": "Le'Veon Bell",
+    "pos": "RB"
+   },
+   {
+    "id": 3121427,
+    "name": "Curtis Samuel",
+    "pos": "WR"
+   },
+   {
+    "id": 3040151,
+    "name": "George Kittle",
+    "pos": "TE"
+   },
+   {
+    "id": 2977644,
+    "name": "Todd Gurley II",
+    "pos": "RB"
+   },
+   {
+    "id": 2580,
+    "name": "Drew Brees",
+    "pos": "QB"
+   },
+   {
+    "id": 3121023,
+    "name": "Dallas Goedert",
+    "pos": "TE"
+   },
+   {
+    "id": 13982,
+    "name": "Julio Jones",
+    "pos": "WR"
+   },
+   {
+    "id": -16033,
+    "name": "Ravens D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 3916148,
+    "name": "Tony Pollard",
+    "pos": "RB"
+   },
+   {
+    "id": 3915399,
+    "name": "Preston Williams",
+    "pos": "WR"
+   },
+   {
+    "id": 2969939,
+    "name": "Jameis Winston",
+    "pos": "QB"
+   },
+   {
+    "id": 9354,
+    "name": "Robbie Gould",
+    "pos": "K"
+   },
+   {
+    "id": 3932905,
+    "name": "Diontae Johnson",
+    "pos": "WR"
+   },
+   {
+    "id": 3139033,
+    "name": "Mike Boone",
+    "pos": "RB"
+   }
+  ]
+ },
+ "2020": {
+  "team": "Derr-lick my Henry Balls",
+  "owner": "Brad White",
+  "week": 16,
+  "players": [
+   {
+    "id": 16800,
+    "name": "Davante Adams",
+    "pos": "WR"
+   },
+   {
+    "id": 2576925,
+    "name": "Darren Waller",
+    "pos": "TE"
+   },
+   {
+    "id": 3919596,
+    "name": "Chris Carson",
+    "pos": "RB"
+   },
+   {
+    "id": 3043078,
+    "name": "Derrick Henry",
+    "pos": "RB"
+   },
+   {
+    "id": 2577417,
+    "name": "Dak Prescott",
+    "pos": "QB"
+   },
+   {
+    "id": 4242335,
+    "name": "Jonathan Taylor",
+    "pos": "RB"
+   },
+   {
+    "id": 4241802,
+    "name": "Jalen Reagor",
+    "pos": "WR"
+   },
+   {
+    "id": 13982,
+    "name": "Julio Jones",
+    "pos": "WR"
+   },
+   {
+    "id": 3121023,
+    "name": "Dallas Goedert",
+    "pos": "TE"
+   },
+   {
+    "id": 3124679,
+    "name": "Jason Sanders",
+    "pos": "K"
+   },
+   {
+    "id": 3116165,
+    "name": "Chris Godwin",
+    "pos": "WR"
+   },
+   {
+    "id": 2468609,
+    "name": "Taysom Hill",
+    "pos": "QB"
+   },
+   {
+    "id": 3128390,
+    "name": "Allen Lazard",
+    "pos": "WR"
+   },
+   {
+    "id": 4040715,
+    "name": "Jalen Hurts",
+    "pos": "QB"
+   },
+   {
+    "id": -16002,
+    "name": "Bills D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 17359,
+    "name": "Damien Williams",
+    "pos": "RB"
+   },
+   {
+    "id": 3134353,
+    "name": "Tim Patrick",
+    "pos": "WR"
+   }
+  ]
+ },
+ "2021": {
+  "team": "Lets Cook",
+  "owner": "Adam Banchiu & Matt Steinmetz",
+  "week": 17,
+  "players": [
+   {
+    "id": 3068267,
+    "name": "Austin Ekeler",
+    "pos": "RB"
+   },
+   {
+    "id": 4360438,
+    "name": "Brandon Aiyuk",
+    "pos": "WR"
+   },
+   {
+    "id": 4035538,
+    "name": "David Montgomery",
+    "pos": "RB"
+   },
+   {
+    "id": 4262921,
+    "name": "Justin Jefferson",
+    "pos": "WR"
+   },
+   {
+    "id": 14881,
+    "name": "Russell Wilson",
+    "pos": "QB"
+   },
+   {
+    "id": 3040151,
+    "name": "George Kittle",
+    "pos": "TE"
+   },
+   {
+    "id": 4241457,
+    "name": "Najee Harris",
+    "pos": "RB"
+   },
+   {
+    "id": 4372016,
+    "name": "Jaylen Waddle",
+    "pos": "WR"
+   },
+   {
+    "id": 4240657,
+    "name": "Michael Carter",
+    "pos": "RB"
+   },
+   {
+    "id": 3925357,
+    "name": "Calvin Ridley",
+    "pos": "WR"
+   },
+   {
+    "id": 4045163,
+    "name": "Miles Sanders",
+    "pos": "RB"
+   },
+   {
+    "id": 3975763,
+    "name": "Greg Joseph",
+    "pos": "K"
+   },
+   {
+    "id": 3135321,
+    "name": "Hunter Renfrow",
+    "pos": "WR"
+   },
+   {
+    "id": -16017,
+    "name": "Patriots D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 8439,
+    "name": "Aaron Rodgers",
+    "pos": "QB"
+   },
+   {
+    "id": -16015,
+    "name": "Dolphins D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 3115375,
+    "name": "Darrel Williams",
+    "pos": "RB"
+   }
+  ]
+ },
+ "2022": {
+  "team": "What Can Brown Do For You?",
+  "owner": "Brad White",
+  "week": 17,
+  "players": [
+   {
+    "id": 4040715,
+    "name": "Jalen Hurts",
+    "pos": "QB"
+   },
+   {
+    "id": 15683,
+    "name": "Justin Tucker",
+    "pos": "K"
+   },
+   {
+    "id": 3043078,
+    "name": "Derrick Henry",
+    "pos": "RB"
+   },
+   {
+    "id": 4242335,
+    "name": "Jonathan Taylor",
+    "pos": "RB"
+   },
+   {
+    "id": 3121023,
+    "name": "Dallas Goedert",
+    "pos": "TE"
+   },
+   {
+    "id": 3116165,
+    "name": "Chris Godwin",
+    "pos": "WR"
+   },
+   {
+    "id": 16800,
+    "name": "Davante Adams",
+    "pos": "WR"
+   },
+   {
+    "id": 3115364,
+    "name": "Leonard Fournette",
+    "pos": "RB"
+   },
+   {
+    "id": 4426354,
+    "name": "George Pickens",
+    "pos": "WR"
+   },
+   {
+    "id": 3121427,
+    "name": "Curtis Samuel",
+    "pos": "WR"
+   },
+   {
+    "id": -16033,
+    "name": "Ravens D/ST",
+    "pos": "D/ST"
+   },
+   {
+    "id": 3125116,
+    "name": "D'Onta Foreman",
+    "pos": "RB"
+   },
+   {
+    "id": 4047646,
+    "name": "A.J. Brown",
+    "pos": "WR"
+   },
+   {
+    "id": 4240703,
+    "name": "Kenny Pickett",
+    "pos": "QB"
+   },
+   {
+    "id": 4038524,
+    "name": "Gardner Minshew",
+    "pos": "QB"
+   },
+   {
+    "id": 4241410,
+    "name": "Jelani Woods",
+    "pos": "TE"
+   },
+   {
+    "id": 4371733,
+    "name": "Kenneth Gainwell",
+    "pos": "RB"
+   },
+   {
+    "id": 3115394,
+    "name": "DJ Chark",
+    "pos": "WR"
+   }
+  ]
+ }
+}

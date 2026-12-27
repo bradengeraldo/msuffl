@@ -137,3 +137,66 @@ function buildFunStats() {
   show('luck');
 }
 
+
+// ===================== HALL OF FAME =====================
+// League History > Hall of Fame, from HALL_OF_FAME (hallOfFame.js, built by tools/hall_of_fame.py).
+function buildHallOfFame() {
+  const root = document.getElementById('hof-root');
+  if (!root) return;
+  if (typeof HALL_OF_FAME === 'undefined' || (!HALL_OF_FAME.titles && !HALL_OF_FAME.starters)) {
+    root.innerHTML = '<p class="history-note">No Hall of Fame data yet. Run tools/champion_rosters.py and tools/starter_wins.py, then deploy hallOfFame.js.</p>';
+    return;
+  }
+  const H = HALL_OF_FAME, T = H.titles, S = H.starters;
+  const first = o => String(o).split(' & ').map(n => n.split(' ')[0]).join(' & ');
+  const span = ys => ys.length ? (ys[0] === ys[ys.length - 1] ? ys[0] : `${ys[0]}–${ys[ys.length - 1]}`) : '';
+  const rec = r => `${r.w}-${r.l}${r.t ? '-' + r.t : ''}`;
+  const pct = r => ((r.w + 0.5 * r.t) / (r.w + r.l + r.t));
+  const posTag = p => p ? ` <span class="mgr-cell">${escHtml(p)}</span>` : '';
+  const table = (head, rows) => `<div class="alltime-wrap"><table class="alltime-table"><thead><tr>${
+    head.map(h => `<th class="${h.num ? 'num' : ''} ${h.opt ? 'fun-opt' : ''}">${h.t}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  const card = (title, body) => `<div class="fun-card"><div class="section-subtitle">${title}</div>${body}</div>`;
+  let html = `<p class="history-note" style="margin-top:0">The NFL players behind MSUFFL's best teams.${T ? ` Title rosters ${span(T.seasons)}.` : ''}${S ? ` Starting-lineup results ${span(S.seasons)}${S.partial.length ? ` (${S.partial.join(', ')} so far)` : ''}.` : ''}</p>`;
+
+  if (T) {
+    const top = T.repeat.filter(r => r.years.length >= 3), twos = T.repeat.filter(r => r.years.length === 2);
+    html += `<div class="fun-grid" style="margin-top:8px">${card('🏆 Most championship rosters', T.repeat.length ? table(
+      [{t: 'Player'}, {t: 'Titles', num: 1}, {t: 'Champions'}],
+      top.map(r => `<tr><td class="owner-cell">${escHtml(r.name)}${posTag(r.pos)}</td><td class="num">${r.years.length}</td>
+        <td class="mgr-cell">${r.years.map(([y, o]) => `${y} ${escHtml(first(o))}`).join(' · ')}</td></tr>`))
+      + (twos.length ? `<details class="hof-more"><summary>Two-time champions (${twos.length})</summary><p class="mgr-cell">${
+        twos.map(r => `${escHtml(r.name)} (${r.years.map(([y, o]) => `${y} ${escHtml(first(o))}`).join(', ')})`).join(' · ')}</p></details>` : '')
+      : '<p class="history-note">No player has been on more than one title roster.</p>')}</div>`;
+    const yrs = T.seasons.slice().sort((a, b) => b - a);
+    html += `<div class="section-subtitle" style="margin-top:26px">📜 Title rosters</div>
+      <div class="year-tabs" id="hof-years">${yrs.map((y, i) => `<button class="year-tab ${i ? '' : 'active'}" data-year="${y}">${y}</button>`).join('')}</div>
+      <div id="hof-roster"></div>`;
+  }
+  if (S) {
+    const head = [{t: '#', num: 1}, {t: 'Player'}, {t: 'W-L', num: 1}, {t: 'Win %', num: 1}, {t: 'Most wins for', opt: 1}];
+    const row = (r, i) => `<tr><td class="num">${i + 1}</td><td class="owner-cell">${escHtml(r.name)}${posTag(r.pos)}</td>
+      <td class="num">${rec(r)}</td><td class="num">${(pct(r) * 100).toFixed(1)}%</td>
+      <td class="mgr-cell fun-opt">${r.by.map(([o, n]) => `${escHtml(first(o))} ${n}`).join(', ')}</td></tr>`;
+    const short = [{t: 'Player'}, {t: 'W-L', num: 1}, {t: 'Win %', num: 1}];
+    const srow = r => `<tr><td class="owner-cell">${escHtml(r.name)}${posTag(r.pos)}</td><td class="num">${rec(r)}</td><td class="num">${(pct(r) * 100).toFixed(1)}%</td></tr>`;
+    html += `<div class="fun-card" style="margin-top:26px"><div class="section-subtitle">⭐ Most fantasy wins as a starter</div>${table(head, S.most.map(row))}</div>
+      <div class="fun-grid">${card(`🍀 Best record when started (${S.minStarts}+ starts)`, table(short, S.best.map(srow)))}
+      ${card(`🪦 Worst record when started (${S.minStarts}+ starts)`, table(short, S.worst.map(srow)))}</div>
+      <p class="history-note">A start = in the fantasy starting lineup (not bench or IR); the result is that fantasy team's win or loss. Regular season and championship-bracket games; consolation games are left out.</p>`;
+  }
+  root.innerHTML = html;
+
+  if (T) {
+    const showYear = y => {
+      root.querySelectorAll('#hof-years .year-tab').forEach(b => b.classList.toggle('active', b.dataset.year === String(y)));
+      const c = T.champions[y], ps = T.rosters[y] || [];
+      const groups = {}; ps.forEach(([n, p]) => (groups[p || 'Other'] = groups[p || 'Other'] || []).push(n));
+      root.querySelector('#hof-roster').innerHTML = `<div class="fun-card"><div class="section-subtitle">🏆 ${y}: ${escHtml(c.team)}</div>
+        <p class="mgr-cell" style="margin:0 0 10px">${escHtml(c.owner)} · ${ps.length} players on the title-week roster</p>
+        ${Object.entries(groups).map(([p, ns]) => `<div class="hof-pos"><span class="pos-badge ${escHtml(p.replace('/', ''))}">${escHtml(p)}</span> ${ns.map(n => {
+          const hit = T.repeat.find(r => r.name === n); return hit ? `<b title="${hit.years.length} title rosters">${escHtml(n)} ×${hit.years.length}</b>` : escHtml(n); }).join(', ')}</div>`).join('')}</div>`;
+    };
+    root.querySelector('#hof-years').addEventListener('click', e => { const b = e.target.closest('.year-tab'); if (b) showYear(b.dataset.year); });
+    showYear(Math.max(...T.seasons));
+  }
+}
